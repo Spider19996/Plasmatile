@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Options of the tapped icon ("root" is the shell)
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.kirigami as Kirigami
+import org.kde.iconthemes as KIconThemes
+
+Rectangle {
+    id: panel
+    required property var root
+    property var entry          // { id, title } or undefined
+    property bool inBar
+    implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
+    radius: Kirigami.Units.largeSpacing
+    color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+
+    ColumnLayout {
+        id: column
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Kirigami.Units.largeSpacing }
+        PlasmaComponents.Label {
+            Layout.fillWidth: true
+            text: panel.entry ? panel.entry.title || panel.entry.id : ""
+            font.bold: true
+            elide: Text.ElideRight
+        }
+        RowLayout {
+            PlasmaComponents.Button {
+                icon.name: "document-open"
+                text: "Eigenes Icon wählen …"
+                onClicked: {
+                    dialog.target = panel.entry.id
+                    panel.root.choosingIcon = true
+                    dialog.open()
+                }
+            }
+            PlasmaComponents.Button {
+                visible: !!panel.entry && panel.root.customIcon(panel.entry.id)
+                icon.name: "edit-undo"
+                text: "Original"
+                onClicked: panel.root.setCustomIcon(panel.entry.id, "")
+            }
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: panel.visible && !!panel.entry && panel.entry.id === "org.kde.plasma.lock_logout"
+            visible: active
+            source: active ? "../applets/session/SessionSettings.qml" : ""
+        }
+        KIconThemes.IconDialog {
+            id: dialog
+            property string target
+            onIconNameChanged: if (iconName) panel.root.setCustomIcon(target, iconName)
+            onVisibleChanged: if (!visible) panel.root.choosingIcon = false
+        }
+        PlasmaComponents.CheckBox {
+            visible: panel.inBar
+            text: "Nur bei Bedarf in der Leiste"
+            checked: !!panel.entry && Plasmoid.configuration.autoItems.indexOf(panel.entry.id) >= 0
+            onToggled: panel.root.toggleAuto(panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            visible: Plasmoid.configuration.monoIcons
+            text: "Einfarbig angleichen"
+            checked: !!panel.entry && Plasmoid.configuration.monoOff.indexOf(panel.entry.id) < 0
+            onToggled: panel.root.toggleOff("monoOff", panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            text: "Farben umkehren"
+            checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0
+            onToggled: panel.root.toggleOff("invertList", panel.entry.id)
+        }
+    }
+}

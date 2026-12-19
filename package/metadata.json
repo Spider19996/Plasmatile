@@ -1,0 +1,25 @@
+{
+  "KPlugin": {
+    "Id": "io.github.spider.plasmatile",
+    "Name": "Plasmatile",
+    "Description": "Android-like quick settings and notifications replacing the system tray",
+    "Description[de]": "Android-artige Schnelleinstellungen und Benachrichtigungen als Ersatz für den Systemabschnitt",
+    "Category": "System Information",
+    "Icon": "plasmatile",
+    "License": "GPL-3.0-or-later",
+    "Version": "0.1.0",
+    "Website": "https://github.com/Spider19996/Plasmatile",
+    "Authors": [
+      {
+        "Name": "Spider1996"
+      }
+    ]
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-ContainmentType": "CustomEmbedded",
+  "X-Plasma-ContainmentCategories": [
+    "panel"
+  ],
+  "X-KDE-TranslationsDomain": "plasma_applet_org.kde.plasma.battery"
+}

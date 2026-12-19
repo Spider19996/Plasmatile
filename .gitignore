@@ -1,0 +1,5 @@
+build/
+*.plasmoid
+.vscode/
+.idea/
+package/contents/ui/applets/*/native/

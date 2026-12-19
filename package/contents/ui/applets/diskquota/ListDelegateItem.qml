@@ -1,0 +1,84 @@
+// Modified for Plasmatile (2026).
+/*
+ * SPDX-FileCopyrightText: 2015 Dominik Haumann <dhaumann@kde.org>
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
+
+PlasmaComponents3.ItemDelegate {
+    id: quotaItem
+    property string mountPoint
+    property string details
+    property string iconName
+    property string usedString
+    property string freeString
+    property int usage
+
+    onHoveredChanged: {
+        if (containsMouse) {
+            ListView.view.currentIndex = index
+        } else {
+            ListView.view.currentIndex = -1
+        }
+    }
+
+    onClicked: {
+        diskQuota.openCleanUpTool(mountPoint);
+    }
+
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.gridUnit
+
+        Kirigami.Icon {
+            source: iconName
+            Layout.alignment: Qt.AlignTop
+            width: Kirigami.Units.iconSizes.medium
+            height: width
+        }
+
+        Column {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
+
+            RowLayout {
+                width: parent.width
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: details
+                    textFormat: Text.PlainText
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
+                    text: freeString
+                    textFormat: Text.PlainText
+                    opacity: 0.75
+                }
+            }
+            PlasmaComponents3.ProgressBar {
+                width: parent.width
+                value: usage
+                from: 0
+                to: 100
+                // HACK to make progressbar clickable
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        quotaItem.clicked()
+                    }
+                }
+            }
+            PlasmaComponents3.Label {
+                anchors.left: parent.left
+                text: usedString
+                textFormat: Text.PlainText
+                opacity: 0.75
+            }
+        }
+    }
+}

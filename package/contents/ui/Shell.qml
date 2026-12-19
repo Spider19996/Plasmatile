@@ -1,0 +1,950 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Plasmatile: the user interface (loaded by main.qml, which makes hot reload possible).
+// Like the original system tray it is a "containment" that can hold Plasma applets
+// (volume, network, battery, Bluetooth, notifications, clipboard, ...)
+// so their functionality is preserved. On top of that sits
+// an Android-like quick settings panel.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import QtQuick.Window
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.private.systemtray as SystemTray
+import "modules"
+import "sections"
+import "applets/notifications/global" as NotifGlobals
+import "shared"
+
+Item {
+    id: root
+    readonly property Item self: root
+    property var host   // the real ContainmentItem
+    // On vertical panels the width is given ("thickness") and the icons grow downwards
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property real thickness: vertical ? width : height
+    implicitWidth: vertical ? 0 : row.implicitWidth + 2 + (arrow.joins || arrow.placed ? 0 : (row.implicitWidth > 0 ? row.columnSpacing : 0) + row.cell)
+    implicitHeight: !vertical ? 0 : row.implicitHeight + 2 + (arrow.joins || arrow.placed ? 0 : (row.implicitHeight > 0 ? row.rowSpacing : 0) + row.cell)
+    anchors.fill: parent
+
+    // Share settings with the other Plasmatile panels (switch next to the move handle)
+    readonly property var settings_: Plasmoid.configuration
+    Connections {
+        target: root.settings_
+        function onValueChanged(key, value) { if (SharedSettings.keys.indexOf(key) >= 0) SharedSettings.changed(root.settings_) }
+    }
+    Component.onDestruction: SharedSettings.leave(settings_)
+    // Uniform icons: path of the small panel variant per icon name ("" = none)
+    property var monoPaths: ({})
+    function findMono(name) {
+        // The name comes from an application: only pass harmless characters to the shell
+        if (!/^[A-Za-z0-9._-]+$/.test(name) || monoPaths[name] !== undefined || !backend) return
+        monoPaths[name] = ""
+        const base = name.replace(/-symbolic$/, "")   // Some programs report the name with a suffix
+        backend.run("t=$(kreadconfig6 --group Icons --key Theme); for th in \"${t:-breeze}\" breeze-dark breeze; do for b in \"$HOME/.local/share/icons\" /usr/share/icons; do "
+            + "f=$(find -L \"$b/$th\" \\( -path '*/22/*' -o -path '*/22x22/*' -o -path '*symbolic*' \\) \\( -name '" + base + ".svg' -o -name '" + base + "-symbolic.svg' \\) 2>/dev/null "
+            + "| sort -r | grep -m1 .); [ -n \"$f\" ] && { echo \"$f\"; exit; }; done; done", o => {
+                const m = Object.assign({}, monoPaths); m[name] = o.trim(); monoPaths = m
+            })
+    }
+    // Is the original notifications widget still set up anywhere (also inside the original system tray)?
+    Timer {
+        interval: 15000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: backend.run("grep -qx plugin=org.kde.plasma.notifications \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\" && echo 1 || echo 0",
+                                 o => NotifGlobals.Globals.externalPopups = o.trim() === "1")
+    }
+    // Toast popups: the Globals logic (taken from the original) places them relative to our panel
+    Component.onCompleted: { NotifGlobals.Globals.hostPlasmoid = Plasmoid; NotifGlobals.Globals.anchorItem = root; SharedSettings.join(Plasmoid.configuration); introduce() }
+    // Modules added later only appear as an icon, not as tile and section as well
+    function introduce() {
+        for (const id of ["m:org.kde.plasma.digitalclock", "m:plasmatile.week", "m:org.kde.plasma.lock_logout", "m:plasmatile.microphone"]) {
+            if (isOff(Plasmoid.configuration.seenModules, id)) continue
+            if (!isOff(Plasmoid.configuration.hiddenSections, id)) toggleOff("hiddenSections", id)
+            if (!isOff(Plasmoid.configuration.hiddenTiles, id)) toggleOff("hiddenTiles", id)
+            // by default the microphone indicator is in the panel only while in use
+            if (id === "m:plasmatile.microphone" && !isAuto("plasmatile.microphone")) toggleAuto("plasmatile.microphone")
+            toggleOff("seenModules", id)
+        }
+    }
+    // Own tray modules (taken from the original applets, nothing is hosted)
+    Modules { id: modules }
+    // Visibility (status) of a module changes -> rebuild the list
+    readonly property string statusKey: modules.list.map(m => m.status).join(",")
+    onStatusKeyChanged: entriesTimer.restart()
+    readonly property var appletList: modules.list
+    property string detail: ""        // "profile" | "inhibit" = power details
+    readonly property bool inDetail: activeApplet !== null || detail !== ""
+    property var activeApplet: null  // Applet whose full view is open (null = overview)
+    property bool popupOpen: false
+    // Calendar pinned: the popup stays open even if another window takes focus
+    readonly property bool pinned: Plasmoid.configuration.clockPin && activeApplet !== null
+        && (activeApplet.pluginName === "org.kde.plasma.digitalclock" || activeApplet.pluginName === "plasmatile.week")
+    // Fixed minimum height of the power details: the window should not move again after opening
+    readonly property real powerDetailHeight: Kirigami.Units.gridUnit * (detail === "inhibit" ? 14 : 11)
+    readonly property real maxPopupHeight: (Screen.desktopAvailableHeight || Screen.height) * 0.9 - Kirigami.Units.gridUnit * 3
+    // Unlocked: everything in the popup can be reordered by drag and drop (sections, tiles, icons, panel)
+    property bool unlocked: false
+    property bool iconOptions: false    // unlocked: "appearance" box open
+    property bool choosingIcon: false   // Selection dialog open: do not close the popup
+    function customIcon(id) { return Plasmoid.configuration.customIcons.some(x => x.startsWith(id + "=")) }
+    function setCustomIcon(id, value) {
+        const l = Plasmoid.configuration.customIcons.filter(x => !x.startsWith(id + "="))
+        if (value) l.push(id + "=" + value)
+        Plasmoid.configuration.customIcons = l
+    }
+    property string selectedIcon: ""    // unlocked: tapped icon whose options are shown below
+    onUnlockedChanged: { iconOptions = false; selectedIcon = "" }
+    readonly property bool editMode: unlocked
+    // Tile background (off), slightly set apart from the window background of the current KDE colour scheme
+    readonly property color tileOff: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.09))
+
+    // All icons (applets + app icons) in the stored order
+    property var entries: []
+    property var barIds: []
+    readonly property string toggleId: "plasmatile.toggle"
+    function togglePopup() { activeApplet = null; detail = ""; popupOpen = !popupOpen }
+    // Icons actually visible in the panel (for the arrow position)
+    readonly property var shownIds: barIds.filter(id => { const a = appletById(id); return id === toggleId || (a && !isHidden(a)) || !!sniMap[id] })
+    readonly property int shownCount: shownIds.length
+    function isWide(id) { return (id === "org.kde.plasma.digitalclock" && !Plasmoid.configuration.clockAnalog)
+        || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) }
+    readonly property var tailIds: shownIds.slice(shownIds.reduce((last, id, i) => isWide(id) ? i : last, -1) + 1)
+    function rebuildEntries() {
+        const order = Plasmoid.configuration.order
+        const all = []
+        for (const a of appletList) if (!isHidden(a)) all.push({ id: a.pluginName, title: a.title, icon: a.icon, applet: a })
+        for (const k in sniMap) if (k) all.push({ id: k, title: sniMap[k].title || k, icon: sniMap[k].icon, sni: sniMap[k] })
+        const known = order.map(id => all.find(e => e.id === id)).filter(e => e)
+        entries = known.concat(all.filter(e => order.indexOf(e.id) < 0))
+        const bar = entries.filter(e => shownLoc(e.id) === "bar").map(e => e.id)
+        const at = Plasmoid.configuration.toggleAt   // position of the open button chosen by the user, -1 = end
+        if (at >= 0) bar.splice(Math.min(at, bar.length), 0, toggleId)
+        barIds = bar
+    }
+    // Location of an icon: "bar" (default, also for new programs), "popup" or "hidden"
+    function locOf(id) {
+        if (Plasmoid.configuration.iconsHidden.indexOf(id) >= 0) return "hidden"
+        if (Plasmoid.configuration.barHidden.indexOf(id) >= 0) return "popup"
+        return "bar"
+    }
+    // ---- "Show in panel only when needed" (like "Auto" in the original tray) -----
+    function isAuto(id) { return Plasmoid.configuration.autoItems.indexOf(id) >= 0 }
+    function toggleAuto(id) { toggleOff("autoItems", id) }
+    // Is there anything to see right now? Programs report it via status; some (Pikman) stay
+    // "active" forever and only show on the icon ("update-none") that nothing is pending.
+    function relevant(id) {
+        const a = appletById(id)
+        if (a) return a.status !== PlasmaCore.Types.PassiveStatus
+        const s = sniMap[id]
+        if (!s || s.status === PlasmaCore.Types.NeedsAttentionStatus || s.status === "NeedsAttention") return true
+        return s.status !== PlasmaCore.Types.PassiveStatus && s.status !== "Passive" && !/update-none|no-?updates?/i.test(s.iconName || "")
+    }
+    // Where the icon currently is: without need it moves to the popup
+    function shownLoc(id) {
+        const l = locOf(id)
+        return l === "bar" && isAuto(id) && !relevant(id) ? "popup" : l
+    }
+    readonly property string relevanceKey: Plasmoid.configuration.autoItems.map(id => id + ":" + relevant(id)).join()
+    onRelevanceKeyChanged: entriesTimer.restart()
+    function entriesAt(key) {
+        const list = entries.filter(e => (unlocked ? locOf(e.id) : shownLoc(e.id)) === key)
+        // when unlocked the open button is also in the panel zone; it can only be moved there
+        if (unlocked && key === "bar") {
+            const at = Plasmoid.configuration.toggleAt
+            let i = list.length
+            if (at >= 0) for (let k = 0, seen = 0; k < list.length; k++) { if (seen === at) { i = k; break } if (shownLoc(list[k].id) === "bar") seen++ }
+            list.splice(i, 0, { id: toggleId, title: "Popup öffnen", toggle: true })
+        }
+        return list
+    }
+    readonly property var popupEntries: entriesAt("popup")
+    // Move an icon into a zone and insert it at position idx
+    function moveToZone(id, key, idx) {
+        if (id === toggleId) key = "bar"    // the open button always stays in the panel
+        const ih = Plasmoid.configuration.iconsHidden.filter(x => x !== id)
+        const bh = Plasmoid.configuration.barHidden.filter(x => x !== id)
+        if (key === "hidden") ih.push(id)
+        if (key === "popup") bh.push(id)
+        // new order of the panel zone including the open button
+        const before = unlocked ? entriesAt("bar").map(e => e.id) : barIds
+        const bar = before.filter(x => x !== id)
+        if (key === "bar") bar.splice(Math.max(0, Math.min(idx, bar.length)), 0, id)
+        const zl = key === "bar" ? bar.filter(x => x !== toggleId) : entries.filter(e => e.id !== id && locOf(e.id) === key).map(e => e.id)
+        if (key !== "bar") zl.splice(Math.max(0, Math.min(idx, zl.length)), 0, id)
+        if (id !== toggleId) {
+            const full = entries.map(e => e.id).filter(x => x !== id)
+            const i = zl.indexOf(id)
+            let at = full.length
+            if (i + 1 < zl.length) at = full.indexOf(zl[i + 1])
+            else if (i > 0) at = full.indexOf(zl[i - 1]) + 1
+            full.splice(at, 0, id)
+            Plasmoid.configuration.order = full
+        }
+        Plasmoid.configuration.iconsHidden = ih
+        Plasmoid.configuration.barHidden = bh
+        const t = bar.indexOf(toggleId)
+        if (t >= 0) {
+            const shownBar = x => x !== toggleId && shownLoc(x) === "bar"
+            Plasmoid.configuration.toggleAt = bar.slice(t + 1).some(shownBar) ? bar.slice(0, t).filter(shownBar).length : -1
+        }
+        entriesTimer.restart()
+    }
+    function isOff(cfgList, id) { return cfgList.indexOf(id) >= 0 }
+    // An element counts as switched off, whether shown as tile or as section
+    function itemOff(id) { return Plasmoid.configuration.hiddenSections.indexOf(id) >= 0 || Plasmoid.configuration.hiddenTiles.indexOf(id) >= 0 }
+    function toggleOff(key, id) {
+        const l = Plasmoid.configuration[key].slice()
+        const i = l.indexOf(id)
+        if (i >= 0) l.splice(i, 1); else l.push(id)
+        Plasmoid.configuration[key] = l
+    }
+    readonly property var itemNames: {
+        const n = { tiles: "Kacheln", brightness: "Helligkeit & Farbe", audio: "Lautstärke", icons: "Symbole",
+            wifi: "WLAN", bluetooth: "Bluetooth", dnd: "Nicht stören", profile: "Energieprofil", awake: "Wach halten" }
+        for (const m of genericMods) n["m:" + m.pluginName] = m.title
+        return n
+    }
+    // Spread buttons evenly over rows, every row uses the full width (e.g. 7 with 5 per row: 4 + 3)
+    function spread(n, max) {
+        const rows = Math.max(1, Math.ceil(n / Math.max(1, max)))
+        const base = Math.max(1, Math.floor(n / rows)), longer = n % rows
+        return { perRow: longer ? base + 1 : base, inRow: i => i < longer * (base + 1) ? base + 1 : base }
+    }
+    // Width of a button in a row with "count" items
+    function cellWidth(width, count, gap) { return Math.max(0, Math.floor((width - (count - 1) * gap) / count)) }
+    // ---- Sections side by side ---------------------------------------------
+    // Up to two per row; ids in sectionBeside sit to the right of their predecessor
+    readonly property var sectionRows: rowsOf(sectionIds.filter(id => !itemOff(id)))
+    // Optionally mirrored on top panels: what is next to a bottom panel is then next to a top panel too
+    readonly property bool mirrored: Plasmoid.configuration.mirrorTop && popup.location === PlasmaCore.Types.TopEdge
+    // lowest visible row (the icon row only counts if it shows something)
+    readonly property var bottomRow: {
+        const seen = sectionRows.filter(r => unlocked || popupEntries.length > 0 || r.some(x => x !== "icons"))
+        return seen[mirrored ? 0 : seen.length - 1] || []
+    }
+    readonly property int popupColumns: sectionRows.some(r => r.length > 1) ? 2 : 1
+    function rowsOf(ids) {
+        const rows = []
+        for (const id of ids) {
+            const last = rows[rows.length - 1]
+            if (last && last.length < 2 && isOff(Plasmoid.configuration.sectionBeside, id)) last.push(id)
+            else rows.push([id])
+        }
+        return rows
+    }
+    function saveRows(rows) {
+        const flat = [].concat(...rows)
+        Plasmoid.configuration.sectionBeside = rows.filter(r => r.length > 1).map(r => r[1])
+        Plasmoid.configuration.sectionList = flat.concat(sectionIds.filter(x => flat.indexOf(x) < 0))
+    }
+
+    // ---- One element, one place ---------------------------------------
+    // Every module exists only once: as icon, as tile or as section.
+    readonly property var barPartner: ({ wifi: "m:org.kde.plasma.networkmanagement",
+        bluetooth: "m:org.kde.plasma.bluetooth", dnd: "m:org.kde.plasma.notifications" })
+    function moduleOf(id) { return appletList.find(a => formIds(a).indexOf(id) >= 0) || null }
+    // Tile or section form of an element ("" = does not exist)
+    function barIdFor(id) { return barPartner[id] || (convertible.indexOf(id) >= 0 && (!id.startsWith("m:") || genericSectionIds.indexOf(id) >= 0) ? id : "") }
+    function tileIdFor(id) {
+        for (const t in barPartner) if (barPartner[t] === id) return t
+        return convertible.indexOf(id) >= 0 && tileDefs[id] ? id : ""
+    }
+    // Hide completely: the icon goes to the "hidden" zone
+    function hideItem(id) {
+        if (id === "tiles" || id === "icons") return
+        const a = moduleOf(id)
+        const ids = a ? formIds(a) : [id]
+        for (const f of ids) if (!itemOff(f)) toggleOff(tileIds.indexOf(f) >= 0 ? "hiddenTiles" : "hiddenSections", f)
+        if (a && !formShown(a) && !isOff(Plasmoid.configuration.iconsHidden, a.pluginName))
+            Plasmoid.configuration.iconsHidden = Plasmoid.configuration.iconsHidden.concat([a.pluginName])
+    }
+    // Tile or section becomes an icon: all other forms of the module disappear
+    function showIcon(pluginName) {
+        const a = appletById(pluginName)
+        if (!a) return
+        for (const f of formIds(a)) if (!itemOff(f)) toggleOff(tileIds.indexOf(f) >= 0 ? "hiddenTiles" : "hiddenSections", f)
+        Plasmoid.configuration.iconsHidden = Plasmoid.configuration.iconsHidden.filter(x => x !== pluginName)
+    }
+    // Size of the panel icons; when set by hand at most as high as the panel
+    // with a forced second row both share the height, if need be below the smallest standard size
+    readonly property real maxIconCell: Plasmoid.configuration.iconRows === 2 ? Math.max(8, Math.floor((thickness - Kirigami.Units.smallSpacing) / 2))
+                                                                     : Math.max(Kirigami.Units.iconSizes.small, thickness - 2)
+    readonly property real iconCell: {
+        const small_ = Kirigami.Units.iconSizes.smallMedium, own = Plasmoid.configuration.iconSize
+        if (Plasmoid.configuration.scaleIcons) return Plasmoid.configuration.iconRows === 2 ? maxIconCell : Math.max(small_, thickness - 2)
+        return Math.min(own > 0 ? own : small_, maxIconCell)
+    }
+    function resizeIcons(step) {
+        const size = Math.round(Math.max(Kirigami.Units.iconSizes.small, Math.min(maxIconCell, iconCell + step)))
+        Plasmoid.configuration.scaleIcons = false
+        Plasmoid.configuration.iconSize = size
+    }
+    function sectionIcon(id) {
+        const own = { audio: "audio-volume-high", brightness: "brightness-high", profile: "speedometer", awake: "system-suspend-inhibited" }
+        const m = id.startsWith("m:") ? moduleById(id) : null
+        return own[id] || (m && m.icon) || "view-list-icons"
+    }
+    // Show the element in exactly this form, all other forms of the module disappear
+    function showForm(id) {
+        const a = moduleOf(id)
+        if (a)
+            for (const f of formIds(a)) if (f !== id && !itemOff(f)) toggleOff(tileIds.indexOf(f) >= 0 ? "hiddenTiles" : "hiddenSections", f)
+        Plasmoid.configuration.hiddenSections = Plasmoid.configuration.hiddenSections.filter(x => x !== id)
+        Plasmoid.configuration.hiddenTiles = Plasmoid.configuration.hiddenTiles.filter(x => x !== id)
+        if (a) Plasmoid.configuration.iconsHidden = Plasmoid.configuration.iconsHidden.filter(x => x !== a.pluginName)
+    }
+    readonly property DragLogic dnd: DragLogic {
+        id: dndLogic
+        root: root.self
+        area: overviewCol
+        sections: sectionRep
+    }
+    // List with the moved element
+    function moved(list, id, newIndex) {
+        const l = list.filter(x => x !== id)
+        l.splice(Math.max(0, Math.min(l.length, newIndex)), 0, id)
+        return l
+    }
+    function moveEntry(id, newIndex) { Plasmoid.configuration.order = moved(entries.map(e => e.id), id, newIndex) }
+    // Moving within the panel: to the place of the icon that currently sits there
+    function moveBarItem(id, newIndex) {
+        const all = barIds.indexOf(toggleId) < 0 ? barIds.concat([toggleId]) : barIds
+        const bar = all.filter(x => x !== id)
+        bar.splice(Math.max(0, Math.min(newIndex, bar.length)), 0, id)
+        const at = bar.indexOf(toggleId)
+        Plasmoid.configuration.toggleAt = at === bar.length - 1 ? -1 : at
+        if (id !== toggleId) {
+            const others = bar.filter(x => x !== id && x !== toggleId)
+            const full = entries.map(e => e.id).filter(x => x !== id)
+            const i = bar.filter(x => x !== toggleId).indexOf(id)
+            let pos = full.length
+            if (i < others.length) pos = full.indexOf(others[i])
+            else if (others.length > 0) pos = full.indexOf(others[others.length - 1]) + 1
+            full.splice(pos, 0, id)
+            Plasmoid.configuration.order = full
+        }
+        entriesTimer.restart()
+    }
+    // Recalculate when applets, app icons or the selection change (debounced)
+    Timer { id: entriesTimer; interval: 60; onTriggered: root.rebuildEntries() }
+    onAppletListChanged: entriesTimer.restart()
+    onSniMapChanged: entriesTimer.restart()
+    Connections {
+        target: Plasmoid.configuration
+        function onOrderChanged() { entriesTimer.restart() }
+        function onHiddenSectionsChanged() { entriesTimer.restart() }
+        function onHiddenTilesChanged() { entriesTimer.restart() }
+        function onBarHiddenChanged() { entriesTimer.restart() }
+        function onIconsHiddenChanged() { entriesTimer.restart() }
+        function onToggleAtChanged() { entriesTimer.restart() }
+    }
+
+    // Load the backend with a version stamp so hot reload renews Backend.qml too
+    Loader {
+        id: backendLoader
+        source: Qt.resolvedUrl("Backend.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "")
+        onLoaded: item.fast = Qt.binding(() => root.popupOpen)
+    }
+    readonly property var backend: backendLoader.item
+    SystemTray.StatusNotifierModel { id: trayModel }
+
+    // ---- Tray modules ------------------------------------------------------
+    // An applet is visible as long as it is not hidden (Passive: in the panel only)
+    // Every element exists only once: if visible as section or tile there is no icon for it (and vice versa)
+    function formIds(a) {
+        switch (a.pluginName) {
+        case "org.kde.plasma.volume": return ["audio"]
+        case "org.kde.plasma.brightness": return ["brightness"]
+        case "plasmatile.profile": return ["profile"]
+        case "plasmatile.awake": return ["awake"]
+        case "org.kde.plasma.networkmanagement": return ["wifi", "m:" + a.pluginName]
+        case "org.kde.plasma.bluetooth": return ["bluetooth", "m:" + a.pluginName]
+        case "org.kde.plasma.notifications": return ["dnd", "m:" + a.pluginName]
+        default: return ["m:" + a.pluginName]
+        }
+    }
+    function formShown(a) { return formIds(a).some(id => !itemOff(id)) }
+    // Chosen power buttons are in the panel even if the menu is also a tile or section
+    function hasPanelButtons(a) { return a.pluginName === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0 }
+    function isHidden(a) { return a.status === PlasmaCore.Types.HiddenStatus || (formShown(a) && !hasPanelButtons(a)) }
+    readonly property string panelButtonsKey: Plasmoid.configuration.sessionButtons.join()
+    onPanelButtonsKeyChanged: entriesTimer.restart()
+    function isPassive(a) { return a.status === PlasmaCore.Types.PassiveStatus }
+    function appletKey(a) { return a.pluginName }
+    function open(a) {
+        if (a.pluginName === "plasmatile.profile" || a.pluginName === "plasmatile.awake") {
+            activeApplet = null; detail = a.pluginName === "plasmatile.profile" ? "profile" : "inhibit"; popupOpen = true
+            return
+        }
+        if (a.popup === "") {
+            // without own popup: volume/brightness live in the overview, otherwise the original click action
+            if (a.pluginName === "org.kde.plasma.volume" || a.pluginName === "org.kde.plasma.brightness") { activeApplet = null; popupOpen = true }
+            else a.activate()
+            return
+        }
+        detail = ""; activeApplet = a; popupOpen = true
+    }
+
+
+    // ---- Tray icons of the apps as lookup table {itemId: {icon, source}} ----
+    property var sniMap: ({})
+    Repeater {
+        model: trayModel
+        delegate: Item {
+            required property var model
+            // Id, icon and name sometimes arrive only after creation: store again on every change
+            readonly property var data_: [model.itemId, model.decoration, model.Title, model.DataEngineSource, model.status, model.IconName]
+            property string key: ""
+            function drop(m) { if (key) delete m[key] }
+            function reg() {
+                const m = Object.assign({}, root.sniMap)
+                drop(m)
+                key = data_[0] || ""
+                if (key) m[key] = { icon: data_[1], title: data_[2], source: data_[3], status: data_[4] || "", iconName: data_[5] || "" }
+                root.sniMap = m
+            }
+            onData_Changed: reg()
+            Component.onCompleted: reg()
+            Component.onDestruction: { const m = Object.assign({}, root.sniMap); drop(m); root.sniMap = m }
+        }
+    }
+    // Test hook for tools/nested-test.sh: opens the panel if /tmp/plasmatile-open exists
+    Timer { interval: 9000; running: true; repeat: false; onTriggered: backend.run("cat /tmp/plasmatile-open 2>/dev/null", o => { if (o === "overview") { root.popupOpen = true } else if (o === "menu") { for (const k in root.sniMap) { root.showSniMenu(root.sniMap[k].source, root); break } } else if (o.startsWith("mv:")) { const q = o.split(":"); root.popupOpen = true; if (q[1] === "bar") root.moveBarItem(q[2], parseInt(q[3])); else if (q[1] === "sec") Plasmoid.configuration.sectionList = root.moved(root.sectionIds, q[2], parseInt(q[3])); else if (q[1] === "tile") Plasmoid.configuration.tileList = root.moved(root.tileIds, q[2], parseInt(q[3])) } else if (o === "power") { root.popupOpen = true; root.activeApplet = null; root.detail = "profile" } else if (o === "inhibit") { root.popupOpen = true; root.activeApplet = null; root.detail = "inhibit" } else if (o === "edit") { root.popupOpen = true; root.unlocked = true } else if (o) { root.openByPlugin(o) } }) }
+    // ---- Context menu of a tray icon (dbusmenu) as a native menu: gets the Qt style like the original ----
+    property var menuRef: null
+    QQC2.Menu {
+        id: nativeMenu
+        popupType: QQC2.Popup.Native
+    }
+    Component { id: menuItemComp; QQC2.MenuItem {} }
+    Component { id: menuSepComp; QQC2.MenuSeparator {} }
+    Component { id: subMenuComp; QQC2.Menu { popupType: QQC2.Popup.Native } }
+    function fillMenu(menu, items) {
+        for (const it of items) {
+            if (it.separator) { menu.addItem(menuSepComp.createObject(null)); continue }
+            if (it.children.length > 0) {
+                const sub = subMenuComp.createObject(null, { title: it.label })
+                fillMenu(sub, it.children)
+                menu.addMenu(sub)
+                continue
+            }
+            const mi = menuItemComp.createObject(null, { text: it.label, enabled: it.enabled,
+                checkable: it.checkType !== "", checked: it.checked, "icon.name": it.icon || "" })
+            const id = it.id
+            mi.triggered.connect(() => backend.menuEvent(root.menuRef, id))
+            menu.addItem(mi)
+        }
+    }
+    function showSniMenu(source, visualItem) {
+        backend.fetchMenu(source, (items, ref) => {
+            if (!items || items.length === 0) {   // app without dbusmenu: request its own ContextMenu
+                const p = visualItem.mapToGlobal(0, 0); backend.sniAct(source, "ContextMenu", p.x, p.y); return
+            }
+            root.menuRef = ref
+            while (nativeMenu.count > 0) { const o = nativeMenu.takeItem(0); if (o) o.destroy() }
+            fillMenu(nativeMenu, items)
+            nativeMenu.popup(visualItem, 0, visualItem.height)
+        })
+    }
+    function appletById(id) {
+        for (const a of appletList) if (a.pluginName === id) return a
+        return null
+    }
+    // ---- Panel: pinned icons in the configured order ----------------------
+    MouseArea {
+        anchors.fill: parent
+        onClicked: root.togglePopup()
+
+        // Like the original system tray: several rows depending on panel height and icon size.
+        // Icons fill one column from top to bottom first, then the next one.
+        GridLayout {
+            id: row
+            // fitted to the panel height, chosen by hand (iconSize) or small (0)
+            readonly property real cell: root.iconCell
+            // rows (horizontal) or columns (vertical)
+            readonly property int rowCount: Plasmoid.configuration.iconRows > 0 ? Plasmoid.configuration.iconRows : Math.max(1, Math.floor((root.thickness + columnSpacing) / (cell + rowSpacing)))
+            x: root.vertical ? (root.width - width) / 2 : 1
+            y: root.vertical ? 1 : (root.height - height) / 2
+            rows: root.vertical ? -1 : rowCount
+            columns: root.vertical ? rowCount : -1
+            flow: root.vertical ? GridLayout.LeftToRight : GridLayout.TopToBottom
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
+            Repeater {
+                id: barRep
+                model: root.barIds
+                delegate: Item {
+                    id: slot
+                    required property string modelData
+                    readonly property var applet: root.appletById(modelData)
+                    readonly property var sni: root.sniMap[modelData]
+                    readonly property bool isToggle: modelData === root.toggleId
+                    readonly property bool shown: isToggle || (applet && !root.isHidden(applet)) || !!sni
+                    visible: shown
+                    // In the last, incomplete column one cell lower: the arrow sits at the top right
+                    readonly property bool belowArrow: !root.vertical && !arrow.placed && arrow.joins && root.tailIds.indexOf(modelData) >= 0 && root.tailIds.indexOf(modelData) >= root.tailIds.length - root.tailIds.length % row.rowCount
+                    readonly property real lift: belowArrow ? row.cell + row.rowSpacing : 0
+                    readonly property var faceItem: faceLoader.item
+                    readonly property bool wide: !!faceItem && faceItem.wide    // takes all rows
+                    Layout.rowSpan: !root.vertical && wide ? row.rowCount : 1
+                    Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
+                    Layout.preferredHeight: !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
+                    Layout.preferredWidth: !shown ? 0 : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
+
+                    Rectangle { // active (e.g. Peek at Desktop)
+                        anchors.fill: parent
+                        visible: !!slot.applet && slot.applet.highlight === true
+                        radius: 3
+                        color: Qt.alpha(Kirigami.Theme.highlightColor, 0.35)
+                    }
+                    DropArea { // drag something over the icon to bring it to the desktop
+                        anchors.fill: parent
+                        enabled: !!slot.applet && slot.applet.activateOnDrag === true
+                        onEntered: dragOpen.start()
+                        onExited: dragOpen.stop()
+                        Timer { id: dragOpen; interval: 250; onTriggered: slot.applet.activate() }
+                    }
+                    TileGlyph { anchors.fill: parent; visible: slot.isToggle; open: root.popupOpen }
+                    Loader {
+                        id: faceLoader
+                        anchors.fill: parent
+                        z: 1    // the face's own buttons lie above the click area
+                        Component.onCompleted: if (slot.applet && slot.applet.face) setSource(Qt.resolvedUrl(slot.applet.face),
+                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : {}, { cell: Qt.binding(() => row.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
+                    }
+                    // a) Tray module (taken from the original): icon live from the module
+                    TrayIcon {
+                        anchors.fill: parent
+                        visible: !!slot.applet && !slot.faceItem
+                        shell: root
+                        iconId: slot.modelData
+                        original: slot.applet ? slot.applet.icon : ""
+                        iconName: slot.applet ? String(slot.applet.icon) : ""
+                    }
+                    // b) StatusNotifierItem of an app
+                    TrayIcon {
+                        anchors.fill: parent
+                        visible: !slot.applet && !!slot.sni
+                        shell: root
+                        iconId: slot.modelData
+                        original: slot.sni ? slot.sni.icon : ""
+                        iconName: slot.sni ? slot.sni.iconName : ""
+                    }
+                    // Icons can be dragged to another position directly in the panel at any time
+                    DragHandler {
+                        id: dh
+                        enabled: true
+                        target: null
+                        grabPermissions: PointerHandler.CanTakeOverFromAnything
+                        onActiveTranslationChanged: if (active) root.dnd.dragBar(slot.modelData, slot, activeTranslation, row, barRep, arrow)
+                        onActiveChanged: if (!active) root.dnd.dropBar()
+                    }
+                    transform: Translate {
+                        x: dh.active ? dh.activeTranslation.x : root.dnd.shiftX("bar:" + slot.modelData)
+                        y: (dh.active ? dh.activeTranslation.y : root.dnd.shiftY("bar:" + slot.modelData)) + slot.lift
+                    }
+                    z: dh.active ? 100 : 0
+                    opacity: dh.active ? 0.7 : 1
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: !root.editMode
+                        // Only handle right click for app icons; otherwise it belongs to the widget menu (unlock arrangement)
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet ? Qt.RightButton : Qt.NoButton)
+                        onWheel: wheel => { if (slot.applet) slot.applet.wheel(wheel.angleDelta.y); else if (slot.sni) backend.sniScroll(slot.sni.source, wheel.angleDelta.y); else wheel.accepted = false }
+                        onClicked: mouse => {
+                            if (slot.isToggle) { if (mouse.button === Qt.LeftButton) root.togglePopup(); return }
+                            if (slot.applet) {
+                                if (mouse.button === Qt.MiddleButton) slot.applet.middle()
+                                else if (mouse.button === Qt.LeftButton) { if (root.popupOpen && root.activeApplet === slot.applet) root.popupOpen = false; else root.open(slot.applet) }
+                                return
+                            }
+                            if (!slot.sni) return
+                            if (mouse.button === Qt.RightButton) { root.showSniMenu(slot.sni.source, slot); return }
+                            const pos = mapToGlobal(0, 0)
+                            backend.sniAct(slot.sni.source, mouse.button === Qt.MiddleButton ? "SecondaryActivate" : "Activate", pos.x, pos.y)
+                        }
+                    }
+                }
+            }
+        }   // end of GridLayout
+
+        // target slot while dragging an icon
+        Rectangle {
+            visible: !!root.dnd.barDrop
+            x: root.dnd.barDrop ? row.x + root.dnd.barDrop.x : 0
+            y: root.dnd.barDrop ? row.y + root.dnd.barDrop.y : 0
+            width: row.cell; height: row.cell
+            radius: 3
+            color: Qt.alpha(Kirigami.Theme.highlightColor, 0.4)
+            border.width: 1; border.color: Kirigami.Theme.highlightColor
+        }
+
+        // Always present switch: opens/closes the overview (quick settings).
+        // Deliberately outside the grid (no layout feedback flicker). If the last column
+        // is incomplete (with two rows: odd number of icons) the arrow sits at its top right,
+        // otherwise centred to the right of the icons.
+        Item {
+            id: arrow
+            readonly property bool placed: Plasmoid.configuration.toggleAt >= 0
+            visible: !placed
+            DragHandler {
+                id: arrowDrag
+                target: null
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                onActiveTranslationChanged: if (active) root.dnd.dragBar(root.toggleId, arrow, activeTranslation, row, barRep, arrow)
+                onActiveChanged: if (!active) root.dnd.dropBar()
+            }
+            transform: Translate {
+                x: arrowDrag.active ? arrowDrag.activeTranslation.x : root.dnd.shiftX("bar:" + root.toggleId)
+                y: arrowDrag.active ? arrowDrag.activeTranslation.y : root.dnd.shiftY("bar:" + root.toggleId)
+            }
+            z: arrowDrag.active ? 100 : 0
+            opacity: arrowDrag.active ? 0.7 : 1
+            readonly property bool joins: row.rowCount > 1 && root.shownCount > row.rowCount && root.tailIds.length % row.rowCount !== 0
+            width: row.cell; height: row.cell
+            // vertical: to the right in the incomplete last row, otherwise centred below
+            x: root.vertical ? (joins ? row.x + row.width - width : (root.width - width) / 2)
+                             : (joins ? row.x + row.width - width : row.x + row.width + (row.width > 0 ? row.columnSpacing : 0))
+            y: root.vertical ? (joins ? row.y + row.height - height : row.y + row.height + (row.height > 0 ? row.rowSpacing : 0))
+                             : (joins ? row.y : (root.height - height) / 2)
+            TileGlyph { anchors.fill: parent; open: root.popupOpen }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.togglePopup()
+            }
+        }
+    }
+
+    // ---- Popup: Android-like panel --------------------------------------
+    PlasmaCore.Dialog {
+        id: popup
+        // Window type like the original tray popup: KWin window rules for normal windows do not apply
+        type: PlasmaCore.Dialog.AppletPopup
+        visible: root.popupOpen
+        visualParent: root
+        backgroundHints: PlasmaCore.Dialog.SolidBackground
+        // The applet may report Floating (0); then derive the edge from the screen position
+        // so the popup opens at the edge of the panel instead of lying above/below it.
+        location: {
+            if (Plasmoid.location !== PlasmaCore.Types.Floating) return Plasmoid.location
+            const p = root.mapToGlobal(0, 0)
+            if (root.vertical) return p.x - Screen.virtualX > Screen.width / 2 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.LeftEdge
+            const h = Screen.desktopAvailableHeight || Screen.height
+            return p.y > h / 2 ? PlasmaCore.Types.BottomEdge : PlasmaCore.Types.TopEdge
+        }
+        hideOnWindowDeactivate: !root.pinned && !root.choosingIcon
+        onVisibleChanged: if (!visible) { root.popupOpen = false; root.unlocked = false }
+
+        mainItem: ColumnLayout {
+            readonly property var view: root.activeApplet !== null ? appletView.item : null
+            Layout.minimumWidth: view && view.popupWidth ? view.popupWidth : Kirigami.Units.gridUnit * 25 * root.popupColumns
+            Layout.preferredWidth: Layout.minimumWidth
+            Layout.maximumWidth: Layout.minimumWidth
+            // Only the detail view of an applet needs a minimum height; the overview follows its content
+            // The dialog window only grows via the minimum and only shrinks via the maximum height: set both
+            readonly property real wanted: root.detail !== "" && root.detail !== "none" ? (powerDetail.implicitHeight > Kirigami.Units.gridUnit * 4 ? Math.min(powerDetail.implicitHeight, root.maxPopupHeight) : root.powerDetailHeight) : root.inDetail ? (view && view.popupHeight ? view.popupHeight + Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 24) : Math.min(overviewCol.implicitHeight, root.maxPopupHeight)
+            Layout.minimumHeight: wanted
+            Layout.preferredHeight: wanted
+            Layout.maximumHeight: wanted
+            spacing: Kirigami.Units.largeSpacing
+
+            // detail view of an applet (full original functionality)
+            ColumnLayout {
+                visible: root.activeApplet !== null
+                Layout.fillWidth: true; Layout.fillHeight: true
+                PlasmaComponents.ToolButton {
+                    icon.name: "go-previous"; text: root.activeApplet ? root.activeApplet.title : ""
+                    onClicked: root.activeApplet = null
+                }
+                Loader {
+                    id: appletView
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    active: root.activeApplet !== null && root.activeApplet.popup !== ""
+                    source: active ? Qt.resolvedUrl(root.activeApplet.popup) : ""
+                }
+            }
+
+            // Power detail view (code from KDE's battery applet)
+            ColumnLayout {
+                id: powerDetail
+                visible: root.detail !== "" && root.detail !== "none"
+                Layout.fillWidth: true; Layout.fillHeight: true
+                PlasmaComponents.ToolButton {
+                    icon.name: "go-previous"; text: root.detail === "inhibit" ? "Wach halten" : "Energieprofil"
+                    onClicked: root.detail = ""
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: root.detail !== "" && root.detail !== "none"
+                    source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "")
+                    onLoaded: item.mode = Qt.binding(() => root.detail)
+                }
+                Item { Layout.fillHeight: true }
+            }
+
+            // Overview (scrolls if it gets higher than the screen)
+            QQC2.ScrollView {
+                id: ovScroll
+                visible: root.activeApplet === null && root.detail === ""
+                Layout.fillWidth: true; Layout.fillHeight: true
+                contentWidth: availableWidth
+                QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+            Item {
+                width: ovScroll.availableWidth
+                implicitHeight: overviewCol.implicitHeight
+            ColumnLayout {
+                id: overviewCol
+                width: ovScroll.availableWidth
+                spacing: Kirigami.Units.largeSpacing
+
+                // Header (unlocked only): general setting for all panels and "Done"
+                RowLayout {
+                    visible: root.unlocked
+                    Layout.fillWidth: true
+                    ColumnLayout {
+                    PlasmaComponents.Switch {
+                        text: "Gleiche Einstellungen für alle Leisten"
+                        checked: Plasmoid.configuration.shareSettings
+                        QQC2.ToolTip.text: "Alle Plasmatile-Leisten teilen Anordnung und Optionen. Beim Einschalten gilt der Stand dieser Leiste."
+                        QQC2.ToolTip.visible: hovered
+                        onToggled: SharedSettings.setShared(Plasmoid.configuration, checked)
+                    }
+                    PlasmaComponents.Switch {
+                        text: "An oberen Leisten umgekehrt anordnen"
+                        checked: Plasmoid.configuration.mirrorTop
+                        onToggled: Plasmoid.configuration.mirrorTop = checked
+                    }
+                    }
+                    Item { Layout.fillWidth: true }
+                    PlasmaComponents.ToolButton {
+                        visible: root.unlocked
+                        icon.name: "object-locked"
+                        text: "Fertig"
+                        highlighted: true
+                        onClicked: root.unlocked = false
+                    }
+                }
+
+                // Sections in changeable order
+                GridLayout {
+                    id: secGrid
+                    Layout.fillWidth: true
+                    columns: root.popupColumns
+                    uniformCellWidths: true
+                    columnSpacing: Kirigami.Units.largeSpacing
+                    rowSpacing: Kirigami.Units.largeSpacing
+                Repeater {
+                    id: sectionRep
+                    model: root.sectionIds
+                    delegate: Item {
+                        id: sec
+                        required property int index
+                        required property string modelData
+                        Layout.fillWidth: true
+                        readonly property bool off: root.itemOff(modelData)
+                        visible: !off
+                        readonly property int gridRow: Math.max(0, root.sectionRows.findIndex(r => r.indexOf(modelData) >= 0))
+                        readonly property var mates: root.sectionRows[gridRow] || []
+                        Layout.row: root.mirrored ? Math.max(0, root.sectionRows.length - 1 - gridRow) : gridRow
+                        Layout.column: Math.max(0, mates.indexOf(modelData))
+                        Layout.columnSpan: mates.length > 1 ? 1 : root.popupColumns
+                        Layout.alignment: Qt.AlignTop
+                        // When unlocked the sections shrink to buttons so they are easy to move
+                        property bool opened: false // Volume: expanded in order to hide devices
+                        readonly property bool collapsed: root.unlocked && !opened && modelData !== "tiles" && modelData !== "icons"
+                        readonly property var drag: secDrag.active ? secDrag : boxDrag.active ? boxDrag : null
+                        implicitHeight: collapsed ? Math.max(box.implicitHeight, side.implicitHeight)
+                                                  : Math.max(secLoader.item ? secLoader.item.implicitHeight : 0, root.unlocked ? side.implicitHeight : 0)
+                        transform: Translate { x: sec.drag ? sec.drag.activeTranslation.x : 0; y: sec.drag ? sec.drag.activeTranslation.y : root.dnd.shiftY("sec:" + sec.modelData) }
+                        z: drag ? 50 : 0
+                        opacity: drag ? (root.dnd.plan && root.dnd.plan.form !== "bar" ? 0.3 : 0.6) : 1
+                        Component { id: compMod; Loader { Component.onCompleted: setSource(Qt.resolvedUrl("sections/ModuleSection.qml"), { root: root, module: root.moduleById(sec.modelData) }) } }
+                        PlasmaComponents.ToolButton {
+                            id: box
+                            visible: sec.collapsed
+                            padding: Kirigami.Units.smallSpacing
+                            background: SoftBackground { button: box }
+                            anchors { left: parent.left; right: side.left; rightMargin: Kirigami.Units.smallSpacing; top: parent.top; bottom: parent.bottom }
+                            icon.name: root.sectionIcon(sec.modelData)
+                            text: root.itemNames[sec.modelData] || sec.modelData
+                            DragHandler {
+                                id: boxDrag
+                                target: null
+                                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                                onActiveTranslationChanged: if (active) root.dnd.dragSection(sec, activeTranslation)
+                                onActiveChanged: if (!active) root.dnd.drop()
+                            }
+                        }
+                        Loader {
+                            id: secLoader
+                            visible: !sec.collapsed
+                            Binding { target: secLoader.item ? secLoader.item.item : null; property: "editing"; value: root.unlocked && sec.opened; when: sec.modelData === "audio" && !!secLoader.item && !!secLoader.item.item }
+                            Binding { target: secLoader.item ? secLoader.item.item : null; property: "flexible"; value: !root.unlocked && root.bottomRow.length === 1 && root.bottomRow[0] === "audio"; when: sec.modelData === "audio" && !!secLoader.item && !!secLoader.item.item }
+                            Binding { target: secLoader.item ? secLoader.item.item : null; property: "editing"; value: root.unlocked && sec.opened; when: sec.modelData === "m:org.kde.plasma.lock_logout" && !!secLoader.item && !!secLoader.item.item }
+                            anchors { left: parent.left; right: side.visible ? side.left : parent.right; rightMargin: side.visible ? Kirigami.Units.smallSpacing : 0; top: parent.top }
+                            sourceComponent: sec.modelData === "tiles" ? compTiles : sec.modelData === "brightness" ? compBrightness
+                                           : sec.modelData === "audio" ? compAudio : sec.modelData === "profile" ? compProfile : sec.modelData === "awake" ? compAwake
+                                           : sec.modelData === "icons" ? compIcons : compMod
+                        }
+                        // dashed frame + handle while unlocked
+                        Rectangle {
+                            anchors.fill: parent; anchors.margins: -Kirigami.Units.smallSpacing
+                            z: -1
+                            visible: root.unlocked
+                            color: Qt.alpha(Kirigami.Theme.textColor, 0.04); radius: Kirigami.Units.largeSpacing
+                        }
+                        Column {
+                            id: side
+                            visible: root.unlocked
+                            anchors { right: parent.right; top: parent.top }
+                            spacing: Kirigami.Units.smallSpacing
+                            PlasmaComponents.ToolButton {
+                                visible: sec.modelData === "m:org.kde.plasma.mediacontroller"
+                                icon.name: Plasmoid.configuration.mediaShowArt ? "view-visible" : "view-hidden"
+                                QQC2.ToolTip.text: Plasmoid.configuration.mediaShowArt ? "Cover-Bild ausblenden" : "Cover-Bild einblenden"
+                                QQC2.ToolTip.visible: hovered
+                                onClicked: Plasmoid.configuration.mediaShowArt = !Plasmoid.configuration.mediaShowArt
+                            }
+                            PlasmaComponents.ToolButton {
+                                visible: sec.modelData === "m:org.kde.plasma.lock_logout"
+                                icon.name: "configure"
+                                checkable: true
+                                checked: sec.opened
+                                QQC2.ToolTip.text: "Anpassen"
+                                QQC2.ToolTip.visible: hovered
+                                onClicked: sec.opened = !sec.opened
+                            }
+                            PlasmaComponents.ToolButton {
+                                visible: sec.modelData === "audio"
+                                icon.name: "view-visible"
+                                checkable: true
+                                checked: sec.opened
+                                QQC2.ToolTip.text: "Geräte ein-/ausblenden"
+                                QQC2.ToolTip.visible: hovered
+                                onClicked: sec.opened = !sec.opened
+                            }
+                            PlasmaComponents.ToolButton { // all icon options, labelled, in one box
+                                visible: sec.modelData === "icons"
+                                icon.name: "configure"
+                                checkable: true
+                                checked: root.iconOptions
+                                QQC2.ToolTip.text: "Darstellung der Symbole"
+                                QQC2.ToolTip.visible: hovered
+                                onClicked: root.iconOptions = !root.iconOptions
+                            }
+                            Kirigami.Icon {
+                                source: "handle-sort"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Kirigami.Units.iconSizes.smallMedium; height: width
+                            DragHandler {
+                                id: secDrag
+                                yAxis.enabled: true; xAxis.enabled: true
+                                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                                target: null
+                                onActiveTranslationChanged: if (active) root.dnd.dragSection(sec, activeTranslation)
+                                onActiveChanged: if (!active) root.dnd.drop()
+                            }
+                            }
+                        }
+                    }
+                }
+
+                }
+
+            }
+            DropPreview { root: dndLogic.root; dnd: dndLogic }
+            }
+            }
+        }
+    }
+
+    // Right-click menu (arrow/panel): unlock the arrangement
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: root.unlocked ? "Anordnung sperren" : "Anordnung entsperren"
+            icon.name: root.unlocked ? "object-locked" : "object-unlocked"
+            onTriggered: { root.unlocked = !root.unlocked; if (root.unlocked) { root.activeApplet = null; root.popupOpen = true } }
+        }
+    ]
+
+    // ---- Sections -----------------------------------------------------------
+    // Convertible: shown as a tile or as its own section
+    // All other modules are convertible too: tile (quick action/open popup) or own section (embedded popup content)
+    readonly property var genericMods: appletList.filter(m => ["org.kde.plasma.volume", "org.kde.plasma.brightness", "plasmatile.profile", "plasmatile.awake"].indexOf(m.pluginName) < 0)
+    readonly property var genericSectionIds: genericMods.filter(m => m.popup !== "").map(m => "m:" + m.pluginName)
+    readonly property var genericTileOnlyIds: genericMods.filter(m => m.popup === "").map(m => "m:" + m.pluginName)
+    readonly property var convertible: ["brightness", "audio", "profile", "awake"].concat(genericMods.map(m => "m:" + m.pluginName))
+    function moduleById(id) { return appletList.find(m => "m:" + m.pluginName === id) }
+    readonly property var sectionIds: {
+        const fixed = ["tiles", "icons"]
+        const known = fixed.concat(["brightness", "audio", "profile", "awake"], genericSectionIds)
+        const t = tileIds
+        const o = (Plasmoid.configuration.sectionList || []).filter(x => known.indexOf(x) >= 0 && t.indexOf(x) < 0)
+        return o.concat(known.filter(x => o.indexOf(x) < 0 && t.indexOf(x) < 0))
+    }
+    // Tile of a module: click = quick action of the module or open its popup
+    function genericTileDefs() {
+        const d = {}
+        // Wi-Fi, Bluetooth and do not disturb already are the tiles of networks, Bluetooth and notifications
+        const own = ["org.kde.plasma.networkmanagement", "org.kde.plasma.bluetooth", "org.kde.plasma.notifications"]
+        for (const m of genericMods) if (own.indexOf(m.pluginName) < 0) d["m:" + m.pluginName] = { name: m.title, icon: m.icon, applet: m.pluginName,
+            isOn: () => m.tileOn, label: () => m.tileLabel || m.title, iconName: () => m.icon || "application-x-executable", set: v => m.tileAction ? m.tileAction() : root.open(m), alt: m.tileAlt }
+        return d
+    }
+    readonly property var tileDefs: Object.assign({}, baseTileDefs, genericTileDefs())
+    readonly property var baseTileDefs: ({
+        wifi: { name: "WLAN", icon: "network-wireless", prop: "wifi", set: v => backend.setWifi(v), applet: "org.kde.plasma.networkmanagement" },
+        bluetooth: { name: "Bluetooth", icon: "preferences-system-bluetooth", prop: "bluetooth", set: v => backend.setBluetooth(v), applet: "org.kde.plasma.bluetooth" },
+        dnd: { name: "Nicht stören", icon: "notifications-disabled", prop: "dnd", set: v => backend.setDnd(v), applet: "org.kde.plasma.notifications" },
+        profile: { name: "Energieprofil", icon: "speedometer", prop: "profileOn", set: v => backend.cycleProfile(), detail: "profile",
+                   label: () => backend.profile === "performance" ? "Leistung" : backend.profile === "power-saver" ? "Energiesparen" : "Ausgeglichen",
+                   iconName: () => backend.profile === "performance" ? "battery-profile-performance" : backend.profile === "power-saver" ? "battery-profile-powersave" : "speedometer" },
+        awake: { name: "Wach halten", icon: "system-suspend-inhibited", prop: "awake", set: v => backend.setAwake(v), detail: "inhibit" },
+        brightness: { name: "Helligkeit", icon: "brightness-high", isOn: () => false, set: v => backend.setBrightness(backend.brightness >= 0.99 ? 0.25 : Math.min(1, Math.floor(backend.brightness * 4 + 1.01) / 4)),
+                      label: () => "Helligkeit " + Math.round(backend.brightness * 100) + " %" },
+        audio: { name: "Lautstärke", icon: "audio-volume-high", isOn: () => !backend.muted, set: v => backend.toggleMute(),
+                 label: () => backend.muted ? "Stumm" : "Lautstärke " + Math.round(backend.volume * 100) + " %",
+                 iconName: () => backend.muted ? "audio-volume-muted" : "audio-volume-high" }
+    })
+    readonly property var tileIds: {
+        const base = Object.keys(tileDefs)
+        const o = (Plasmoid.configuration.tileList || []).filter(x => base.indexOf(x) >= 0)
+        return o.concat(["wifi", "bluetooth", "dnd"].concat(genericTileOnlyIds).filter(x => o.indexOf(x) < 0))
+    }
+
+    // Tiles: equally sized buttons drawn by the Plasma style
+
+    // Sections from their own files (sections/)
+    Component { id: compTiles; Loader { Component.onCompleted: setSource(Qt.resolvedUrl("sections/TilesSection.qml"), { root: root }) } }
+    Component { id: compIcons; Loader { Component.onCompleted: setSource(Qt.resolvedUrl("sections/IconsSection.qml"), { root: root }) } }
+    // Brightness & colour: code from KDE's brightness applet (applets/brightness)
+    Component {
+        id: compBrightness
+        Loader { source: Qt.resolvedUrl("applets/brightness/BrightnessSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "") }
+    }
+
+    // Volume: code from KDE's volume applet (applets/volume), connected to PulseAudio directly
+    Component {
+        id: compAudio
+        Loader {
+            Component.onCompleted: setSource(Qt.resolvedUrl("applets/volume/VolumeSection.qml"))
+        }
+    }
+    // Power profile / keep awake as own section (code from KDE's battery applet, see power/)
+    Component {
+        id: compProfile
+        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : ""); onLoaded: item.mode = "profile" }
+    }
+    Component {
+        id: compAwake
+        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : ""); onLoaded: item.mode = "inhibit" }
+    }
+
+    // Icons: locked = only those in the popup; unlocked = three zones (panel / popup / hidden), drag icons between them
+
+    function openByPlugin(id) {
+        for (const a of appletList) if (a.pluginName === id) { open(a); return }
+    }
+}

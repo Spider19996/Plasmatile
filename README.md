@@ -1,0 +1,56 @@
+# Plasmatile
+
+A replacement for the KDE Plasma 6 system tray that works like the Android notification shade: quick-setting tiles, sliders and notifications in one popup.
+
+The user interface is currently **German**.
+
+## Features
+
+- Every element can be an icon in the panel, an icon in the popup, a tile or a full section
+- Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
+- Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
+- Tray icons of your applications, including their context menus
+- Optional monochrome icons, several icon rows, horizontal and vertical panels
+- One shared configuration for all panels, optionally mirrored on top panels
+
+## Requirements
+
+- KDE Plasma 6.7 (it uses private Plasma QML modules, so other versions may break)
+- To build the C++ modules: CMake, a C++ compiler, extra-cmake-modules and the development packages for Qt 6 (Quick, DBus, Wayland client), KF6 (CoreAddons, I18n, Solid, Service, KIO, JobWidgets, Notifications, WindowSystem, Config, GlobalAccel), Plasma, KSysGuard, libnotificationmanager and Wayland
+
+## Install
+
+```bash
+git clone https://github.com/Spider19996/Plasmatile.git
+cd Plasmatile
+tools/build-native.sh
+cp icons/plasmatile.svg ~/.local/share/icons/hicolor/scalable/apps/
+kpackagetool6 -t Plasma/Applet -i package
+```
+
+Then add **Plasmatile** to a panel and remove the original system tray. To update, run the same commands with `-u` instead of `-i` and restart the shell:
+
+```bash
+systemctl --user restart plasma-plasmashell.service
+```
+
+## Development
+
+```bash
+./dev.sh              # hot reload in the running panel
+tools/nested-test.sh  # isolated virtual Plasma session with a screenshot
+```
+
+| Folder | Content |
+|---|---|
+| `package/` | the plasmoid |
+| `native/` | C++ modules |
+| `tools/` | build and test scripts |
+
+## License and credits
+
+Plasmatile's own code is GPL-3.0-or-later (see [LICENSE](LICENSE)).
+
+Large parts of the popups are adapted from [KDE](https://kde.org) Plasma 6.7.4 applets (plasma-workspace, plasma-desktop, plasma-nm, plasma-pa, bluedevil, powerdevil, print-manager, kdeplasma-addons). Those files keep their original copyright and license headers (GPL, LGPL and others); adapted files are marked *Modified for Plasmatile*. Some of them are GPL-2.0-only OR GPL-3.0-only, so the combined work is distributed under the GPL version 3. License texts are in [LICENSES](LICENSES).
+
+Plasmatile is an independent project and is not affiliated with or endorsed by KDE.
