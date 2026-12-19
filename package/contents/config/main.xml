@@ -5,12 +5,12 @@
     <entry name="order" type="StringList"><default>org.kde.plasma.notifications,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,steam,org.kde.plasma.digitalclock,org.kde.plasma.brightness,org.kde.plasma.diskquota,plasmatile.profile,org.kde.plasma.showdesktop,plasmatile.week,plasmatile.microphone</default></entry>
     <!-- Icons that are NOT in the panel (popup only) -->
     <entry name="iconsHidden" type="StringList"><default>org.kde.plasma.brightness,org.kde.plasma.showdesktop,plasmatile.profile,org.kde.plasma.diskquota,plasmatile.week</default></entry>
-    <entry name="barHidden" type="StringList"><default>org.kde.plasma.mediacontroller,org.kde.plasma.printmanager,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier</default></entry>
+    <entry name="barHidden" type="StringList"><default>org.kde.plasma.mediacontroller,org.kde.plasma.printmanager,org.kde.plasma.notifications,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier</default></entry>
     <entry name="hiddenSections" type="StringList"><default>m:org.kde.plasma.notifications,m:org.kde.plasma.clipboard,m:org.kde.plasma.devicenotifier,m:org.kde.plasma.manage-inputmethod,m:org.kde.plasma.keyboardlayout,m:org.kde.plasma.keyboardindicator,m:org.kde.plasma.networkmanagement,m:org.kde.plasma.bluetooth,m:org.kde.plasma.printmanager,m:org.kde.plasma.cameraindicator,m:org.kde.plasma.diskquota,brightness,m:plasmatile.week,m:plasmatile.microphone</default></entry>
     <entry name="hiddenTiles" type="StringList"><default>profile,dnd,m:org.kde.plasma.showdesktop,m:org.kde.plasma.digitalclock,m:plasmatile.microphone</default></entry>
     <entry name="mediaShowArt" type="Bool"><default>false</default></entry>
     <entry name="sectionBeside" type="StringList"><default></default></entry>
-    <entry name="autoItems" type="StringList"><default>plasmatile.microphone</default></entry>
+    <entry name="autoItems" type="StringList"><default>plasmatile.microphone,org.kde.plasma.cameraindicator</default></entry>
     <entry name="scaleIcons" type="Bool"><default>false</default></entry>
     <entry name="hiddenAudioDevices" type="StringList"><default></default></entry>
     <entry name="iconSize" type="Int"><default>50</default></entry>
@@ -26,7 +26,7 @@
     <entry name="clockPlugins" type="StringList"><default></default></entry>
     <entry name="clockTimeZones" type="StringList"><default></default></entry>
     <!-- new modules whose tile/section form has already been switched off -->
-    <entry name="seenModules" type="StringList"><default>m:org.kde.plasma.digitalclock,m:plasmatile.week,m:org.kde.plasma.lock_logout,m:plasmatile.microphone</default></entry>
+    <entry name="seenModules" type="StringList"><default>m:org.kde.plasma.digitalclock,m:plasmatile.week,m:org.kde.plasma.lock_logout,m:plasmatile.microphone,auto:org.kde.plasma.cameraindicator</default></entry>
     <entry name="customIcons" type="StringList"><default></default></entry>
     <entry name="toggleAt" type="Int"><default>-1</default></entry>
     <entry name="sessionButtons" type="StringList"><default></default></entry>

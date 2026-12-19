@@ -68,6 +68,16 @@ Item {
             if (id === "m:plasmatile.microphone" && !isAuto("plasmatile.microphone")) toggleAuto("plasmatile.microphone")
             toggleOff("seenModules", id)
         }
+        // The camera indicator behaves like the microphone: in the panel, but only while in use
+        const cam = "org.kde.plasma.cameraindicator"
+        if (!isOff(Plasmoid.configuration.seenModules, "auto:" + cam)) {
+            if (isOff(Plasmoid.configuration.barHidden, cam)) toggleOff("barHidden", cam)
+            if (!isAuto(cam)) toggleAuto(cam)
+            const order = Array.from(Plasmoid.configuration.order).filter(id => id !== cam)
+            order.splice(order.indexOf("plasmatile.microphone") + 1 || order.length, 0, cam)
+            Plasmoid.configuration.order = order
+            toggleOff("seenModules", "auto:" + cam)
+        }
     }
     // Own tray modules (taken from the original applets, nothing is hosted)
     Modules { id: modules }
