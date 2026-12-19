@@ -12,15 +12,20 @@ TrayModule {
     // Many programs (browsers, Discord) read the camera directly, which PipeWire does not see.
     // Capturing programs map the video buffers into their memory.
     property bool direct: false
+    property bool present: false     // is there a camera at all
     readonly property bool inUse: direct || mon.runningCount > 0
     readonly property P5Support.DataSource probe: P5Support.DataSource {
         engine: "executable"; interval: 2000
         // only the maps of processes that have a camera open are read: scanning all maps is expensive
-        connectedSources: ["for p in $(find /proc/[0-9]*/fd -lname '/dev/video*' 2>/dev/null | cut -d/ -f3 | sort -u); do grep -qs ' /dev/video' /proc/$p/maps && echo 1 && break; done"]
-        onNewData: (source, data) => m.direct = data.stdout.trim() === "1"
+        connectedSources: ["ls /dev/video* >/dev/null 2>&1 && echo found; for p in $(find /proc/[0-9]*/fd -lname '/dev/video*' 2>/dev/null | cut -d/ -f3 | sort -u); do grep -qs ' /dev/video' /proc/$p/maps && echo 1 && break; done"]
+        onNewData: (source, data) => {
+            const out = data.stdout.split("\n")
+            m.present = out.indexOf("found") >= 0
+            m.direct = out.indexOf("1") >= 0
+        }
     }
     icon: inUse ? "camera-on-symbolic" : !mon.detectionAvailable ? "network-disconnect-symbolic"
         : mon.idleCount > 0 ? "camera-ready-symbolic" : "camera-off-symbolic"
-    status: inUse ? PlasmaCore.Types.ActiveStatus : mon.idleCount > 0 ? PlasmaCore.Types.PassiveStatus : PlasmaCore.Types.HiddenStatus
+    status: inUse ? PlasmaCore.Types.ActiveStatus : present || mon.idleCount > 0 ? PlasmaCore.Types.PassiveStatus : PlasmaCore.Types.HiddenStatus
     highlight: inUse
 }
