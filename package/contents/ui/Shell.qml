@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.systemtray as SystemTray
@@ -414,26 +415,23 @@ Item {
     Timer { interval: 9000; running: true; repeat: false; onTriggered: backend.run("cat /tmp/plasmatile-open 2>/dev/null", o => { if (o === "overview") { root.popupOpen = true } else if (o === "menu") { for (const k in root.sniMap) { root.showSniMenu(root.sniMap[k].source, root); break } } else if (o.startsWith("mv:")) { const q = o.split(":"); root.popupOpen = true; if (q[1] === "bar") root.moveBarItem(q[2], parseInt(q[3])); else if (q[1] === "sec") Plasmoid.configuration.sectionList = root.moved(root.sectionIds, q[2], parseInt(q[3])); else if (q[1] === "tile") Plasmoid.configuration.tileList = root.moved(root.tileIds, q[2], parseInt(q[3])) } else if (o === "power") { root.popupOpen = true; root.activeApplet = null; root.detail = "profile" } else if (o === "inhibit") { root.popupOpen = true; root.activeApplet = null; root.detail = "inhibit" } else if (o === "edit") { root.popupOpen = true; root.unlocked = true } else if (o) { root.openByPlugin(o) } }) }
     // ---- Context menu of a tray icon (dbusmenu) as a native menu: gets the Qt style like the original ----
     property var menuRef: null
-    // A fresh menu for every opening: emptying and refilling one native menu sometimes left it
-    // without content (only a thin black line appeared)
+    // Plasma's own QMenu wrapper. A fresh menu for every opening; every entry is owned by its menu,
+    // otherwise the garbage collector may remove entries while the menu is shown
     property var trayMenu: null
-    Component { id: menuComp; QQC2.Menu { popupType: QQC2.Popup.Native } }
-    Component { id: menuItemComp; QQC2.MenuItem {} }
-    Component { id: menuSepComp; QQC2.MenuSeparator {} }
+    Component { id: menuComp; PlasmaExtras.Menu {} }
+    Component { id: menuItemComp; PlasmaExtras.MenuItem {} }
     function fillMenu(menu, items) {
         for (const it of items) {
-            if (it.separator) { menu.addItem(menuSepComp.createObject(null)); continue }
+            if (it.separator) { menu.addMenuItem(menuItemComp.createObject(menu, { separator: true })); continue }
+            const mi = menuItemComp.createObject(menu, { text: it.label, enabled: it.enabled,
+                checkable: it.checkType !== "", checked: it.checked, icon: it.icon || "" })
             if (it.children.length > 0) {
-                const sub = menuComp.createObject(null, { title: it.label })
-                fillMenu(sub, it.children)
-                menu.addMenu(sub)
-                continue
+                fillMenu(menuComp.createObject(mi, { visualParent: mi.action }), it.children)
+            } else {
+                const id = it.id
+                mi.clicked.connect(() => backend.menuEvent(root.menuRef, id))
             }
-            const mi = menuItemComp.createObject(null, { text: it.label, enabled: it.enabled,
-                checkable: it.checkType !== "", checked: it.checked, "icon.name": it.icon || "" })
-            const id = it.id
-            mi.triggered.connect(() => backend.menuEvent(root.menuRef, id))
-            menu.addItem(mi)
+            menu.addMenuItem(mi)
         }
     }
     function showSniMenu(source, visualItem) {
@@ -442,11 +440,12 @@ Item {
                 const p = visualItem.mapToGlobal(0, 0); backend.sniAct(source, "ContextMenu", p.x, p.y); return
             }
             root.menuRef = ref
-            if (trayMenu) { trayMenu.close(); trayMenu.destroy() }
-            const menu = menuComp.createObject(root)
-            trayMenu = menu
-            fillMenu(menu, items)
-            Qt.callLater(() => { if (trayMenu === menu) menu.popup(visualItem, 0, visualItem.height) })
+            if (trayMenu) trayMenu.destroy()
+            trayMenu = menuComp.createObject(root, { visualParent: visualItem,
+                placement: Plasmoid.location === PlasmaCore.Types.TopEdge ? PlasmaExtras.Menu.BottomPosedLeftAlignedPopup
+                         : PlasmaExtras.Menu.TopPosedLeftAlignedPopup })
+            fillMenu(trayMenu, items)
+            trayMenu.openRelative()
         })
     }
     // Left click on a tray icon. Some programs (Steam) offer no Activate at all: then start the
