@@ -69,7 +69,51 @@ QtObject {
 
     // Some parts of the code rely on plasmoid and since we're in a singleton here
     // this is named "plasmoid"
-    // Plasmatile: no hosted applet; Shell.qml sets hostPlasmoid (Plasmoid) and anchorItem (notification panel icon)
+    // Plasmatile: no hosted applet; every panel instance registers itself (addHost). Popups use the
+    // primary screen, or another one while a fullscreen window covers the primary screen
+    property var hosts: []
+    property rect targetScreen: Qt.rect(0, 0, 0, 0)
+    property bool allScreensFullscreen: false
+    function addHost(plasmoid, item) { hosts = hosts.concat([{ plasmoid: plasmoid, item: item }]); chooseScreen() }
+    function removeHost(item) { hosts = hosts.filter(h => h.item !== item); chooseScreen() }
+    function sameScreen(a, b) { return a.x === b.x && a.y === b.y }
+    function chooseScreen() {
+        const main = hosts.find(h => h.plasmoid.containment && h.plasmoid.containment.screen === 0)
+        const first = Qt.application.screens[0]
+        const primary = main ? main.plasmoid.containment.screenGeometry : Qt.rect(first.virtualX, first.virtualY, first.width, first.height)
+        const screens = [primary].concat(Array.from(Qt.application.screens)
+            .map(s => Qt.rect(s.virtualX, s.virtualY, s.width, s.height)).filter(r => !sameScreen(r, primary)))
+        const busy = []
+        for (let i = 0; i < fullscreenWatch.count; ++i) {
+            const w = fullscreenWatch.objectAt(i)
+            if (w && w.full) busy.push(w.screen)
+        }
+        const free = screens.find(r => !busy.some(b => sameScreen(b, r)))
+        allScreensFullscreen = !free
+        targetScreen = free || primary
+        const host = hosts.find(h => h.plasmoid.containment && sameScreen(h.plasmoid.containment.screenGeometry, targetScreen))
+            || main || hosts[0]
+        hostPlasmoid = host ? host.plasmoid : null
+        anchorItem = host ? host.item : null
+    }
+    property TaskManager.VirtualDesktopInfo desktopInfo: TaskManager.VirtualDesktopInfo {}
+    property Instantiator fullscreenWatch: Instantiator {
+        model: TaskManager.TasksModel {
+            groupMode: TaskManager.TasksModel.GroupDisabled
+            filterMinimized: true
+            filterByVirtualDesktop: true
+            virtualDesktop: globals.desktopInfo.currentDesktop
+        }
+        delegate: QtObject {
+            required property var model
+            readonly property bool full: !!model.IsFullScreen
+            readonly property rect screen: model.ScreenGeometry
+            onFullChanged: Qt.callLater(globals.chooseScreen)
+            onScreenChanged: Qt.callLater(globals.chooseScreen)
+        }
+        onObjectAdded: Qt.callLater(globals.chooseScreen)
+        onObjectRemoved: Qt.callLater(globals.chooseScreen)
+    }
     property var hostPlasmoid: null
     property Item anchorItem: null
     property var plasmoidItem: anchorItem
@@ -140,6 +184,11 @@ QtObject {
                            containment.screenGeometry.y + containment.availableScreenRect.y,
                            containment.availableScreenRect.width,
                            containment.availableScreenRect.height);
+
+        // Another screen without a panel of ours: use that screen's geometry
+        if (targetScreen.width > 0 && !sameScreen(containment.screenGeometry, targetScreen)) {
+            return targetScreen;
+        }
 
         // When no explicit screen corner is configured,
         // restrict notification popup position by horizontal panel width
@@ -290,7 +339,8 @@ QtObject {
             }
 
             if (notificationSettings.inhibitNotificationsWhenFullscreen) {
-                inhibited |= notificationSettings.fullscreenFocused;
+                // Plasmatile: only if there is no screen left to move the popups to
+                inhibited |= notificationSettings.fullscreenFocused && globals.allScreensFullscreen;
             }
 
             if (notificationSettings.inhibitNotificationsWhenScreensMirrored) {

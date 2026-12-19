@@ -36,7 +36,7 @@ Item {
         target: root.settings_
         function onValueChanged(key, value) { if (SharedSettings.keys.indexOf(key) >= 0) SharedSettings.changed(root.settings_) }
     }
-    Component.onDestruction: SharedSettings.leave(settings_)
+    Component.onDestruction: { NotifGlobals.Globals.removeHost(root); SharedSettings.leave(settings_) }
     // Uniform icons: path of the small panel variant per icon name ("" = none)
     property var monoPaths: ({})
     function findMono(name) {
@@ -57,7 +57,7 @@ Item {
                                  o => NotifGlobals.Globals.externalPopups = o.trim() === "1")
     }
     // Toast popups: the Globals logic (taken from the original) places them relative to our panel
-    Component.onCompleted: { NotifGlobals.Globals.hostPlasmoid = Plasmoid; NotifGlobals.Globals.anchorItem = root; SharedSettings.join(Plasmoid.configuration); introduce() }
+    Component.onCompleted: { NotifGlobals.Globals.addHost(Plasmoid, root); SharedSettings.join(Plasmoid.configuration); introduce() }
     // Modules added later only appear as an icon, not as tile and section as well
     function introduce() {
         for (const id of ["m:org.kde.plasma.digitalclock", "m:plasmatile.week", "m:org.kde.plasma.lock_logout", "m:plasmatile.microphone"]) {
