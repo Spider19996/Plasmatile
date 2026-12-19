@@ -28,8 +28,11 @@ Rectangle {
     color: Qt.alpha(Kirigami.Theme.highlightColor, 0.35)
     border.width: 2
     border.color: Kirigami.Theme.highlightColor
-    Behavior on x { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-    Behavior on y { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+    // Glide only between targets: when it appears it is placed directly (not flying in from the top left)
+    property bool placed: false
+    onVisibleChanged: { placed = false; if (visible) Qt.callLater(() => preview.placed = preview.visible) }
+    Behavior on x { enabled: preview.placed; NumberAnimation { duration: Kirigami.Units.shortDuration } }
+    Behavior on y { enabled: preview.placed; NumberAnimation { duration: Kirigami.Units.shortDuration } }
 
     GridLayout {
         anchors.centerIn: parent

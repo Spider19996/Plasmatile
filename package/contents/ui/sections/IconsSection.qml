@@ -31,7 +31,15 @@ ColumnLayout {
         delegate: ColumnLayout {
             id: zone
             required property var modelData
-            readonly property var items: root.entriesAt(modelData.key)
+            // A new list recreates all icons. While unlocked only take it over if it differs, and never during a drag
+            readonly property var fresh: root.entriesAt(modelData.key)
+            readonly property bool dragging: !!root.dnd.plan
+            property var items: []
+            function sig(l) { return l.map(e => [e.id, e.title, e.sni ? e.sni.iconName + e.sni.status : String(e.applet ? e.applet.icon : "")].join("|")).join() }
+            function take() { if (!root.unlocked || (!dragging && sig(fresh) !== sig(items))) items = fresh }
+            onFreshChanged: take()
+            onDraggingChanged: take()
+            Component.onCompleted: items = fresh
             readonly property alias grid: zoneGrid
             visible: root.unlocked ? true : (modelData.key === "popup" && items.length > 0)
             Layout.fillWidth: true
@@ -96,7 +104,7 @@ ColumnLayout {
                                 }
                             }
                             QQC2.ToolTip.text: cell.modelData.title || cell.modelData.id
-                            QQC2.ToolTip.visible: !Plasmoid.configuration.iconLabels && hovered
+                            QQC2.ToolTip.visible: !Plasmoid.configuration.iconLabels && hovered && !root.dnd.plan && !cellDrag.active
                             Kirigami.Icon { // "only when needed" badge
                                 visible: root.unlocked && zone.modelData.key === "bar" && root.isAuto(cell.modelData.id)
                                 anchors { top: parent.top; right: parent.right; margins: 2 }
@@ -126,6 +134,7 @@ ColumnLayout {
                             }
                             DragHandler {
                                 id: cellDrag
+                                Component.onDestruction: if (active) root.dnd.cancel()
                                 enabled: root.unlocked
                                 target: null
                                 grabPermissions: PointerHandler.CanTakeOverFromAnything

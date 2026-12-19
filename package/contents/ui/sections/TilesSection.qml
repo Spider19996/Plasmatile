@@ -72,6 +72,7 @@ Flow {
             opacity: tileDrag.active ? (root.dnd.plan && root.dnd.plan.form !== "tile" ? 0.3 : 0.6) : 1
             DragHandler {
                 id: tileDrag
+                Component.onDestruction: if (active) root.dnd.cancel()
                 enabled: root.unlocked
                 target: null
                 grabPermissions: PointerHandler.CanTakeOverFromAnything
