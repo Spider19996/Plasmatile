@@ -101,6 +101,16 @@ Item {
             + op + " ii " + Math.round(x) + " " + Math.round(y))
     }
 
+    // Activate; if the program answers with an error, launch its desktop entry instead (the id comes from the program,
+    // so only harmless characters reach the shell). "none" = neither worked
+    function sniActivate(source, id, x, y, onNone) {
+        const t = _split(source)
+        const call = "busctl --user call " + t.svc + " " + t.path + " org.kde.StatusNotifierItem Activate ii "
+            + Math.round(x) + " " + Math.round(y)
+        const start = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/.test(id || "") ? "ls ~/.local/share/applications/" + id + ".desktop /usr/share/applications/" + id + ".desktop 2>/dev/null | grep -q . && kstart --application " + id + " >/dev/null 2>&1" : "false"
+        run(call + " >/dev/null 2>&1 || " + start + " || echo none", o => { if (o.trim() === "none") onNone() })
+    }
+
     // Mouse wheel on a tray icon (e.g. player volume)
     function sniScroll(source, delta) {
         const i = source.indexOf("/")

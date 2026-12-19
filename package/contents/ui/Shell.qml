@@ -414,18 +414,17 @@ Item {
     Timer { interval: 9000; running: true; repeat: false; onTriggered: backend.run("cat /tmp/plasmatile-open 2>/dev/null", o => { if (o === "overview") { root.popupOpen = true } else if (o === "menu") { for (const k in root.sniMap) { root.showSniMenu(root.sniMap[k].source, root); break } } else if (o.startsWith("mv:")) { const q = o.split(":"); root.popupOpen = true; if (q[1] === "bar") root.moveBarItem(q[2], parseInt(q[3])); else if (q[1] === "sec") Plasmoid.configuration.sectionList = root.moved(root.sectionIds, q[2], parseInt(q[3])); else if (q[1] === "tile") Plasmoid.configuration.tileList = root.moved(root.tileIds, q[2], parseInt(q[3])) } else if (o === "power") { root.popupOpen = true; root.activeApplet = null; root.detail = "profile" } else if (o === "inhibit") { root.popupOpen = true; root.activeApplet = null; root.detail = "inhibit" } else if (o === "edit") { root.popupOpen = true; root.unlocked = true } else if (o) { root.openByPlugin(o) } }) }
     // ---- Context menu of a tray icon (dbusmenu) as a native menu: gets the Qt style like the original ----
     property var menuRef: null
-    QQC2.Menu {
-        id: nativeMenu
-        popupType: QQC2.Popup.Native
-    }
+    // A fresh menu for every opening: emptying and refilling one native menu sometimes left it
+    // without content (only a thin black line appeared)
+    property var trayMenu: null
+    Component { id: menuComp; QQC2.Menu { popupType: QQC2.Popup.Native } }
     Component { id: menuItemComp; QQC2.MenuItem {} }
     Component { id: menuSepComp; QQC2.MenuSeparator {} }
-    Component { id: subMenuComp; QQC2.Menu { popupType: QQC2.Popup.Native } }
     function fillMenu(menu, items) {
         for (const it of items) {
             if (it.separator) { menu.addItem(menuSepComp.createObject(null)); continue }
             if (it.children.length > 0) {
-                const sub = subMenuComp.createObject(null, { title: it.label })
+                const sub = menuComp.createObject(null, { title: it.label })
                 fillMenu(sub, it.children)
                 menu.addMenu(sub)
                 continue
@@ -443,10 +442,18 @@ Item {
                 const p = visualItem.mapToGlobal(0, 0); backend.sniAct(source, "ContextMenu", p.x, p.y); return
             }
             root.menuRef = ref
-            while (nativeMenu.count > 0) { const o = nativeMenu.takeItem(0); if (o) o.destroy() }
-            fillMenu(nativeMenu, items)
-            nativeMenu.popup(visualItem, 0, visualItem.height)
+            if (trayMenu) { trayMenu.close(); trayMenu.destroy() }
+            const menu = menuComp.createObject(root)
+            trayMenu = menu
+            fillMenu(menu, items)
+            Qt.callLater(() => { if (trayMenu === menu) menu.popup(visualItem, 0, visualItem.height) })
         })
+    }
+    // Left click on a tray icon. Some programs (Steam) offer no Activate at all: then start the
+    // program through its desktop entry, and show the menu if there is none
+    function sniActivate(entry, visualItem) {
+        const p = visualItem.mapToGlobal(0, 0)
+        backend.sniActivate(entry.source, entry.id, p.x, p.y, () => showSniMenu(entry.source, visualItem))
     }
     function appletById(id) {
         for (const a of appletList) if (a.pluginName === id) return a
@@ -562,8 +569,9 @@ Item {
                             }
                             if (!slot.sni) return
                             if (mouse.button === Qt.RightButton) { root.showSniMenu(slot.sni.source, slot); return }
+                            if (mouse.button === Qt.LeftButton) { root.sniActivate(slot.sni, slot); return }
                             const pos = mapToGlobal(0, 0)
-                            backend.sniAct(slot.sni.source, mouse.button === Qt.MiddleButton ? "SecondaryActivate" : "Activate", pos.x, pos.y)
+                            backend.sniAct(slot.sni.source, "SecondaryActivate", pos.x, pos.y)
                         }
                     }
                 }

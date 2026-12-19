@@ -110,8 +110,7 @@ ColumnLayout {
                                     return
                                 }
                                 if (modelData.applet) { root.open(modelData.applet); return }
-                                const p = mapToGlobal(0, 0)
-                                root.backend.sniAct(modelData.sni.source, "Activate", p.x, p.y)
+                                root.sniActivate(modelData.sni, cell)
                             }
                             // Right/middle click and mouse wheel for app icons (as in the original)
                             TapHandler {
