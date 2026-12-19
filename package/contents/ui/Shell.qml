@@ -403,7 +403,7 @@ Item {
                 const m = Object.assign({}, root.sniMap)
                 drop(m)
                 key = data_[0] || ""
-                if (key) m[key] = { icon: data_[1], title: data_[2], source: data_[3], status: data_[4] || "", iconName: data_[5] || "" }
+                if (key) m[key] = { id: key, icon: data_[1], title: data_[2], source: data_[3], status: data_[4] || "", iconName: data_[5] || "" }
                 root.sniMap = m
             }
             onData_Changed: reg()
