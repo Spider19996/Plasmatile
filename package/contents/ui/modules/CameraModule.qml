@@ -15,7 +15,8 @@ TrayModule {
     readonly property bool inUse: direct || mon.runningCount > 0
     readonly property P5Support.DataSource probe: P5Support.DataSource {
         engine: "executable"; interval: 2000
-        connectedSources: ["grep -qs ' /dev/video' /proc/[0-9]*/maps && echo 1"]
+        // only the maps of processes that have a camera open are read: scanning all maps is expensive
+        connectedSources: ["for p in $(find /proc/[0-9]*/fd -lname '/dev/video*' 2>/dev/null | cut -d/ -f3 | sort -u); do grep -qs ' /dev/video' /proc/$p/maps && echo 1 && break; done"]
         onNewData: (source, data) => m.direct = data.stdout.trim() === "1"
     }
     icon: inUse ? "camera-on-symbolic" : !mon.detectionAvailable ? "network-disconnect-symbolic"
