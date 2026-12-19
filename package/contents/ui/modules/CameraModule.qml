@@ -10,12 +10,12 @@ TrayModule {
     popup: "applets/cameraindicator/CameraPopup.qml"
     readonly property var mon: Monitor.MediaMonitor { role: Monitor.MediaRole.Camera }
     // Many programs (browsers, Discord) read the camera directly, which PipeWire does not see.
-    // A streaming USB camera switches its video interface (class 0e) to an alternate setting > 0.
+    // Capturing programs map the video buffers into their memory.
     property bool direct: false
     readonly property bool inUse: direct || mon.runningCount > 0
-    readonly property P5Support.DataSource usb: P5Support.DataSource {
+    readonly property P5Support.DataSource probe: P5Support.DataSource {
         engine: "executable"; interval: 2000
-        connectedSources: ["for i in /sys/class/video4linux/video*/device/../*:*; do grep -qs 0e $i/bInterfaceClass && grep -qsv '^ *0$' $i/bAlternateSetting && echo 1 && break; done"]
+        connectedSources: ["grep -qs ' /dev/video' /proc/[0-9]*/maps && echo 1"]
         onNewData: (source, data) => m.direct = data.stdout.trim() === "1"
     }
     icon: inUse ? "camera-on-symbolic" : !mon.detectionAvailable ? "network-disconnect-symbolic"
