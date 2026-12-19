@@ -20,6 +20,16 @@ The user interface is currently **German**.
 
 ## Install
 
+Download the `.plasmoid` file from the [latest release](https://github.com/Spider19996/Plasmatile/releases/latest) and install it:
+
+```bash
+kpackagetool6 -t Plasma/Applet -i plasmatile-*.plasmoid
+```
+
+Or in Plasma: *Add Widgets → Get New → Install widget from local file*. The release contains compiled modules for x86_64 and Qt 6.10; on other systems build from source.
+
+### From source
+
 ```bash
 git clone https://github.com/Spider19996/Plasmatile.git
 cd Plasmatile
