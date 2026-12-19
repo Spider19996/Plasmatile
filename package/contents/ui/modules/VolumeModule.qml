@@ -4,7 +4,7 @@ import org.kde.plasma.private.volume
 import org.kde.plasma.core as PlasmaCore
 TrayModule {
     id: m
-    pluginName: "org.kde.plasma.volume"; title: "Lautstärke"
+    pluginName: "org.kde.plasma.volume"; title: i18n("Volume")
     popup: ""   // permanently part of the overview
     readonly property var sink: PreferredDevice.sink
     icon: sink && sink.name !== "auto_null" ? AudioIcon.forVolume(Math.round(sink.volume / PulseAudio.NormalVolume * 100), sink.muted, "") : AudioIcon.forVolume(0, true, "")

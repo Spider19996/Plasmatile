@@ -6,7 +6,7 @@ import "native" as Notifications
 import "global" as NotifGlobals
 import "../../modules"
 TrayModule {
-    pluginName: "org.kde.plasma.notifications"; title: "Benachrichtigungen"
+    pluginName: "org.kde.plasma.notifications"; title: i18n("Notifications")
     popup: "applets/notifications/NotificationsPopup.qml"
     readonly property var history: NotificationManager.Notifications {
         showExpired: true; showDismissed: true; showJobs: true

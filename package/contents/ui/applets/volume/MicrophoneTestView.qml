@@ -60,7 +60,7 @@ Item {
 
         PlasmaComponents3.ToolButton { // Plasmatile: the original header with the back arrow does not exist here
             icon.name: "go-previous"
-            text: "Zurück"
+            text: i18n("Back")
             onClicked: root.backRequested()
         }
 

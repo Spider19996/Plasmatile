@@ -677,7 +677,7 @@ PlasmaExtras.Representation {
                     icon.width: expandedRepresentation.controlSize
                     icon.height: expandedRepresentation.controlSize
                     display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: "Medienspieler wählen: " + (current?.title ?? "")
+                    text: i18n("Choose media player: %1", current?.title ?? "")
                     enabled: playerList.count > 1
                     down: pressed || playerMenu.visible
                     onClicked: playerMenu.popup(playerButton, 0, -playerMenu.implicitHeight)
@@ -697,7 +697,7 @@ PlasmaExtras.Representation {
                                 required property string identity
                                 required property int index
                                 required property var container
-                                readonly property string title: isMultiplexer ? "Automatisch" : identity
+                                readonly property string title: isMultiplexer ? i18n("Automatic") : identity
                                 // only players that are playing or paused
                                 readonly property bool active: isMultiplexer || (container?.playbackStatus ?? 0) > Mpris.PlaybackStatus.Stopped
                                 visible: active

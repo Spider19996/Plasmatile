@@ -13,9 +13,9 @@ ColumnLayout {
     id: zonesCol
     spacing: Kirigami.Units.smallSpacing
     readonly property var zoneDefs: [
-        { key: "bar", title: "In der Leiste" },
-        { key: "popup", title: "Im Popup" },
-        { key: "hidden", title: "Ausgeblendet" }
+        { key: "bar", title: i18n("In the panel") },
+        { key: "popup", title: i18n("In the popup") },
+        { key: "hidden", title: i18n("Hidden") }
     ]
     IconOptions {
         root: zonesCol.root

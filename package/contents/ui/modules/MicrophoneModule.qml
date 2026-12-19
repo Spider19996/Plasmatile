@@ -7,7 +7,7 @@ import org.kde.plasma.private.volume
 
 TrayModule {
     id: m
-    pluginName: "plasmatile.microphone"; title: "Mikrofonanzeige"
+    pluginName: "plasmatile.microphone"; title: i18n("Microphone indicator")
     popup: "applets/microphone/MicrophonePopup.qml"
     readonly property var source: PreferredDevice.source
     readonly property bool muted: !!source && source.muted

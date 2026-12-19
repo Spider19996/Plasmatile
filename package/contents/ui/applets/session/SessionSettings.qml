@@ -26,9 +26,9 @@ ColumnLayout {
         editing: true
     }
         RowLayout {
-            PlasmaComponents.Label { text: "Ansicht" }
+            PlasmaComponents.Label { text: i18n("View") }
             Repeater {
-                model: ["Buttons mit Text", "Buttons", "Liste"]
+                model: [i18n("Buttons with text"), i18n("Buttons"), i18n("List")]
                 delegate: PlasmaComponents.ToolButton {
                     required property string modelData
                     required property int index
@@ -46,12 +46,12 @@ ColumnLayout {
                 Kirigami.Icon { source: modelData.icon; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                 PlasmaComponents.Label { text: modelData.text; Layout.fillWidth: true }
                 PlasmaComponents.CheckBox {
-                    text: "Menü"
+                    text: i18n("Menu")
                     checked: Plasmoid.configuration.sessionHidden.indexOf(modelData.id) < 0
                     onToggled: page.flip("sessionHidden", modelData.id)
                 }
                 PlasmaComponents.CheckBox {
-                    text: "Taskleiste"
+                    text: i18n("Panel")
                     checked: Plasmoid.configuration.sessionButtons.indexOf(modelData.id) >= 0
                     onToggled: {
                         page.flip("sessionButtons", modelData.id)
@@ -66,7 +66,7 @@ ColumnLayout {
         GridLayout {
             columns: 2
             Repeater {
-                model: [{ label: "Kachel: Linksklick", key: "sessionTileLeft" }, { label: "Kachel: Rechtsklick", key: "sessionTileRight" }]
+                model: [{ label: i18n("Tile: left click"), key: "sessionTileLeft" }, { label: i18n("Tile: right click"), key: "sessionTileRight" }]
                 delegate: PlasmaComponents.Label {
                     required property var modelData
                     required property int index
@@ -81,7 +81,7 @@ ColumnLayout {
                     required property int index
                     Layout.row: index; Layout.column: 1
                     readonly property var ids: ["menu"].concat(actions.list.map(a => a.id))
-                    model: ["Menü öffnen"].concat(actions.list.map(a => a.text))
+                    model: [i18n("Open menu")].concat(actions.list.map(a => a.text))
                     currentIndex: Math.max(0, ids.indexOf(Plasmoid.configuration[modelData]))
                     onActivated: i => Plasmoid.configuration[modelData] = ids[i]
                 }
@@ -90,7 +90,7 @@ ColumnLayout {
         PlasmaComponents.Label {
             Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: "Menü: erscheint im Energiemenü. Taskleiste: zusätzlich ein eigener Knopf unten in der Leiste. Reihenfolge: Einträge oben ziehen."
+        text: i18n("Menu: shown in the power menu. Panel: additionally a button of its own in the panel. Order: drag the entries above.")
             opacity: 0.7
             font: Kirigami.Theme.smallFont
         }

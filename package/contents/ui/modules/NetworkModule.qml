@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.networkmanagement as PlasmaNM
 TrayModule {
-    pluginName: "org.kde.plasma.networkmanagement"; title: "Netzwerke"
+    pluginName: "org.kde.plasma.networkmanagement"; title: i18n("Networks")
     popup: "applets/networkmanagement/NetworkPopup.qml"
     readonly property var netStatus: PlasmaNM.NetworkStatus {}
     readonly property var devs: PlasmaNM.AvailableDevices {}

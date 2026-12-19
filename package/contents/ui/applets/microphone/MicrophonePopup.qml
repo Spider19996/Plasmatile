@@ -30,11 +30,11 @@ Item {
                 }
             }
         }
-        PlasmaComponents.Label { visible: users.count === 0; text: "Kein Programm nimmt gerade auf."; opacity: 0.7 }
+        PlasmaComponents.Label { visible: users.count === 0; text: i18n("No program is recording."); opacity: 0.7 }
         PlasmaComponents.Button {
             enabled: !!source
             icon.name: source && source.muted ? "audio-input-microphone" : "microphone-sensitivity-muted"
-            text: source && source.muted ? "Stummschaltung aufheben" : "Mikrofon stummschalten"
+            text: source && source.muted ? i18n("Unmute") : i18n("Mute microphone")
             onClicked: source.muted = !source.muted
         }
     }

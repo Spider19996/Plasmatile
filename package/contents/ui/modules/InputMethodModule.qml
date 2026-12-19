@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.keyboardlayout as Keyboards
 TrayModule {
-    pluginName: "org.kde.plasma.manage-inputmethod"; title: "Eingabemethode"
+    pluginName: "org.kde.plasma.manage-inputmethod"; title: i18n("Input method")
     popup: ""
     icon: "input-keyboard-virtual-symbolic"
     status: Keyboards.KWinVirtualKeyboard.available ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.HiddenStatus

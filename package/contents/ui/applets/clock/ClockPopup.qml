@@ -37,7 +37,7 @@ Item {
     }
 
     // The calendar header expects a clock widget: configure button
-    PlasmaCore.Action { id: configureAction; text: "Uhr und Kalender einrichten"; icon.name: "configure"; onTriggered: root.settings = true }
+    PlasmaCore.Action { id: configureAction; text: i18n("Configure clock and calendar"); icon.name: "configure"; onTriggered: root.settings = true }
     readonly property QtObject calendarHost: QtObject {
         readonly property QtObject configuration: QtObject {
             property bool pin: false

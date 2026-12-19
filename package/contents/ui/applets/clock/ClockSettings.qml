@@ -13,25 +13,25 @@ ColumnLayout {
     id: page
     signal done()
 
-    PlasmaComponents.ToolButton { icon.name: "go-previous"; text: "Zurück zum Kalender"; onClicked: page.done() }
+    PlasmaComponents.ToolButton { icon.name: "go-previous"; text: i18n("Back to calendar"); onClicked: page.done() }
 
     GridLayout {
         columns: 2
         Layout.leftMargin: Kirigami.Units.largeSpacing
-        PlasmaComponents.Label { text: "In der Leiste" }
+        PlasmaComponents.Label { text: i18n("In the panel") }
         Row {
-            PlasmaComponents.RadioButton { text: "Digital"; checked: !Plasmoid.configuration.clockAnalog; onToggled: Plasmoid.configuration.clockAnalog = false }
-            PlasmaComponents.RadioButton { text: "Analog"; checked: Plasmoid.configuration.clockAnalog; onToggled: Plasmoid.configuration.clockAnalog = true }
+            PlasmaComponents.RadioButton { text: i18n("Digital"); checked: !Plasmoid.configuration.clockAnalog; onToggled: Plasmoid.configuration.clockAnalog = false }
+            PlasmaComponents.RadioButton { text: i18n("Analog"); checked: Plasmoid.configuration.clockAnalog; onToggled: Plasmoid.configuration.clockAnalog = true }
         }
         Item { implicitWidth: 1 }
-        PlasmaComponents.CheckBox { text: "Datum anzeigen"; enabled: !Plasmoid.configuration.clockAnalog; checked: Plasmoid.configuration.clockShowDate; onToggled: Plasmoid.configuration.clockShowDate = checked }
+        PlasmaComponents.CheckBox { text: i18n("Show date"); enabled: !Plasmoid.configuration.clockAnalog; checked: Plasmoid.configuration.clockShowDate; onToggled: Plasmoid.configuration.clockShowDate = checked }
         Item { implicitWidth: 1 }
-        PlasmaComponents.CheckBox { text: "Sekunden anzeigen"; checked: Plasmoid.configuration.clockSeconds; onToggled: Plasmoid.configuration.clockSeconds = checked }
-        PlasmaComponents.Label { text: "Ausrichtung" }
+        PlasmaComponents.CheckBox { text: i18n("Show seconds"); checked: Plasmoid.configuration.clockSeconds; onToggled: Plasmoid.configuration.clockSeconds = checked }
+        PlasmaComponents.Label { text: i18n("Alignment") }
         Row {
             enabled: !Plasmoid.configuration.clockAnalog
             Repeater {
-                model: ["Linksbündig", "Zentriert", "Rechtsbündig"]
+                model: [i18nc("@item alignment", "Left"), i18n("Centered"), i18nc("@item alignment", "Right")]
                 delegate: PlasmaComponents.RadioButton {
                     required property string modelData
                     required property int index
@@ -41,8 +41,8 @@ ColumnLayout {
                 }
             }
         }
-        PlasmaComponents.Label { text: "Kalender" }
-        PlasmaComponents.CheckBox { text: "Wochennummern"; checked: Plasmoid.configuration.clockWeekNumbers; onToggled: Plasmoid.configuration.clockWeekNumbers = checked }
+        PlasmaComponents.Label { text: i18n("Calendar") }
+        PlasmaComponents.CheckBox { text: i18n("Week numbers"); checked: Plasmoid.configuration.clockWeekNumbers; onToggled: Plasmoid.configuration.clockWeekNumbers = checked }
     }
 
     // Events: Plasma calendar plugins (holidays, moon phases, ...)
@@ -66,8 +66,8 @@ ColumnLayout {
     }
 
     // Additional time zones next to the calendar
-    PlasmaComponents.Label { text: "Weitere Zeitzonen"; font.bold: true; Layout.leftMargin: Kirigami.Units.largeSpacing }
-    PlasmaComponents.TextField { id: search; Layout.fillWidth: true; placeholderText: "Stadt suchen …" }
+    PlasmaComponents.Label { text: i18n("More time zones"); font.bold: true; Layout.leftMargin: Kirigami.Units.largeSpacing }
+    PlasmaComponents.TextField { id: search; Layout.fillWidth: true; placeholderText: i18n("Search city …") }
     TimeZoneModel {
         id: zones
         property bool ready: false   // read first, then write changes back

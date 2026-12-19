@@ -2,7 +2,7 @@
 
 A replacement for the KDE Plasma 6 system tray that works like the Android notification shade: quick-setting tiles, sliders and notifications in one popup.
 
-The user interface is currently **German**.
+The user interface follows the system language: English by default, German included. Translations live in `po/` (copy `po/de.po` for a new language).
 
 ## Features
 
@@ -55,6 +55,7 @@ tools/nested-test.sh  # isolated virtual Plasma session with a screenshot
 |---|---|
 | `package/` | the plasmoid |
 | `native/` | C++ modules |
+| `po/` | translations |
 | `tools/` | build and test scripts |
 
 ## License and credits

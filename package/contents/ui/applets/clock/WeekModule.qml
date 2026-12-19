@@ -4,7 +4,7 @@ import QtQuick
 import "../../modules"
 
 TrayModule {
-    pluginName: "plasmatile.week"; title: "Kalenderwoche"
+    pluginName: "plasmatile.week"; title: i18n("Week number")
     icon: "view-calendar-week"
     popup: "applets/clock/ClockPopup.qml"
     face: "applets/clock/WeekFace.qml"

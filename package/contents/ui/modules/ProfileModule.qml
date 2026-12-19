@@ -5,7 +5,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.battery
 import org.kde.plasma.private.batterymonitor
 TrayModule {
-    pluginName: "plasmatile.profile"; title: "Energieprofil"
+    pluginName: "plasmatile.profile"; title: i18n("Power profile")
     popup: ""   // Details like the tile
     readonly property var batt: BatteryControlModel {}
     readonly property var prof: PowerProfilesControl {}

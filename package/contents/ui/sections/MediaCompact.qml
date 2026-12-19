@@ -31,7 +31,7 @@ RowLayout {
         readonly property var current: (players.count, players.objectAt(bar.model.currentIndex))
         icon.name: !current?.iconName || current.iconName === "emblem-favorite" ? "tools-wizard" : current.iconName
         display: PlasmaComponents.AbstractButton.IconOnly
-        text: "Medienspieler wählen"
+        text: i18n("Choose media player")
         enabled: players.count > 1
         onClicked: menu.popup(playerButton, 0, -menu.implicitHeight)
         QQC2.Menu {
@@ -49,7 +49,7 @@ RowLayout {
                     readonly property bool active: isMultiplexer || (container?.playbackStatus ?? 0) > Mpris.PlaybackStatus.Stopped
                     visible: active
                     height: active ? implicitHeight : 0
-                    text: isMultiplexer ? "Automatisch" : identity
+                    text: isMultiplexer ? i18n("Automatic") : identity
                     icon.name: isMultiplexer ? "tools-wizard" : iconName
                     checkable: true
                     checked: bar.model.currentIndex === index
@@ -68,7 +68,7 @@ RowLayout {
         wrapMode: Text.Wrap
         maximumLineCount: 2
         elide: Text.ElideRight
-        text: !bar.player || !bar.player.track ? "Keine Wiedergabe"
+        text: !bar.player || !bar.player.track ? i18n("Nothing playing")
               : bar.player.artist ? bar.player.track + " – " + bar.player.artist : bar.player.track
     }
     PlasmaComponents.ToolButton {

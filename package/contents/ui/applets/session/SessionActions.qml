@@ -8,13 +8,13 @@ QtObject {
     id: actions
     readonly property SessionManagement session: SessionManagement {}
     readonly property var all: [
-        { id: "lock", text: "Sperren", icon: "system-lock-screen", can: session.canLock, run: () => session.lock() },
-        { id: "switch", text: "Benutzer wechseln", icon: "system-switch-user", can: session.canSwitchUser, run: () => session.switchUser() },
-        { id: "suspend", text: "Standby", icon: "system-suspend", can: session.canSuspend, run: () => session.suspend() },
-        { id: "hibernate", text: "Ruhezustand", icon: "system-suspend-hibernate", can: session.canHibernate, run: () => session.hibernate() },
-        { id: "logout", text: "Abmelden", icon: "system-log-out", can: session.canLogout, run: () => session.requestLogout() },
-        { id: "reboot", text: "Neu starten", icon: "system-reboot", can: session.canReboot, run: () => session.requestReboot() },
-        { id: "shutdown", text: "Herunterfahren", icon: "system-shutdown", can: session.canShutdown, run: () => session.requestShutdown() }
+        { id: "lock", text: i18n("Lock"), icon: "system-lock-screen", can: session.canLock, run: () => session.lock() },
+        { id: "switch", text: i18n("Switch user"), icon: "system-switch-user", can: session.canSwitchUser, run: () => session.switchUser() },
+        { id: "suspend", text: i18n("Sleep"), icon: "system-suspend", can: session.canSuspend, run: () => session.suspend() },
+        { id: "hibernate", text: i18n("Hibernate"), icon: "system-suspend-hibernate", can: session.canHibernate, run: () => session.hibernate() },
+        { id: "logout", text: i18n("Log out"), icon: "system-log-out", can: session.canLogout, run: () => session.requestLogout() },
+        { id: "reboot", text: i18n("Restart"), icon: "system-reboot", can: session.canReboot, run: () => session.requestReboot() },
+        { id: "shutdown", text: i18n("Shut down"), icon: "system-shutdown", can: session.canShutdown, run: () => session.requestShutdown() }
     ].filter(a => a.can)
     // in the order the user dragged them into
     readonly property var list: {

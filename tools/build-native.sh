@@ -12,3 +12,11 @@ for d in native/*/; do
   sed -i "/^prefer/d" "package/contents/ui/applets/$n/native/qmldir"
   rm -rf "$b"; echo "built: $n"
 done
+
+# Translations: po/<lang>.po -> package/contents/locale
+for po in po/*.po; do
+  dir=package/contents/locale/$(basename "$po" .po)/LC_MESSAGES
+  mkdir -p "$dir"
+  msgfmt --check -o "$dir/plasma_applet_io.github.spider.plasmatile.mo" "$po"
+  echo "translated: $(basename "$po" .po)"
+done

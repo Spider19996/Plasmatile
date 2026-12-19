@@ -19,7 +19,7 @@ Rectangle {
         columns: 2
         columnSpacing: Kirigami.Units.largeSpacing
 
-        PlasmaComponents.Label { text: "Größe in der Leiste" }
+        PlasmaComponents.Label { text: i18n("Size in the panel") }
         RowLayout {
             PlasmaComponents.ToolButton {
                 icon.name: "zoom-out"
@@ -36,16 +36,16 @@ Rectangle {
 
         Item { implicitWidth: 1 }
         PlasmaComponents.CheckBox {
-            text: "An Leistenhöhe anpassen"
+            text: i18n("Fit to panel height")
             checked: Plasmoid.configuration.scaleIcons
             onToggled: Plasmoid.configuration.scaleIcons = checked
         }
 
-        PlasmaComponents.Label { text: "Zeilen/Spalten" }
+        PlasmaComponents.Label { text: i18n("Rows/columns") }
         RowLayout {
             spacing: 0
             Repeater {
-                model: ["Automatisch", "1", "2"]
+                model: [i18n("Automatic"), "1", "2"]
                 delegate: PlasmaComponents.ToolButton {
                     required property string modelData
                     required property int index
@@ -57,16 +57,16 @@ Rectangle {
             }
         }
 
-        PlasmaComponents.Label { text: "Aussehen" }
+        PlasmaComponents.Label { text: i18n("Appearance") }
         PlasmaComponents.CheckBox {
-            text: "Alle einfarbig"
+            text: i18n("All monochrome")
             checked: Plasmoid.configuration.monoIcons
             onToggled: Plasmoid.configuration.monoIcons = checked
         }
 
         Item { implicitWidth: 1 }
         PlasmaComponents.CheckBox {
-            text: "Namen im Popup anzeigen"
+            text: i18n("Show names in the popup")
             checked: Plasmoid.configuration.iconLabels
             onToggled: Plasmoid.configuration.iconLabels = checked
         }

@@ -214,7 +214,7 @@ PC3.ItemDelegate {
                     PC3.Menu {
                         id: testMenu
                         Repeater {
-                            model: [["Links", "front-left"], ["Rechts", "front-right"], ["Mitte", "front-center"], ["Hinten links", "rear-left"], ["Hinten rechts", "rear-right"]]
+                            model: [[i18n("Left"), "front-left"], [i18n("Right"), "front-right"], [i18n("Center"), "front-center"], [i18n("Rear left"), "rear-left"], [i18n("Rear right"), "rear-right"]]
                                 .slice(0, testButton.channels >= 4 ? 5 : 2)
                                 .filter(c => c[1] !== "front-center" || testButton.channels >= 6)
                             delegate: PC3.MenuItem {
@@ -250,7 +250,7 @@ PC3.ItemDelegate {
                 SmallToolButton { // Plasmatile: hide/show a device (unlocked only)
                     visible: main.editing && !item.isStream
                     icon.name: visible && main.deviceHidden(item.model.Name) ? "view-hidden" : "view-visible"
-                    text: visible && main.deviceHidden(item.model.Name) ? "Gerät einblenden" : "Gerät ausblenden"
+                    text: visible && main.deviceHidden(item.model.Name) ? i18n("Show device") : i18n("Hide device")
                     onClicked: main.toggleDevice(item.model.Name)
                     PC3.ToolTip { text: parent.text }
                 }

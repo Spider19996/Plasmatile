@@ -3,3 +3,4 @@ build/
 .vscode/
 .idea/
 package/contents/ui/applets/*/native/
+package/contents/locale/

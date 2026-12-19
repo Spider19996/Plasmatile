@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.mpris as Mpris
 TrayModule {
-    pluginName: "org.kde.plasma.mediacontroller"; title: "Medienwiedergabe"
+    pluginName: "org.kde.plasma.mediacontroller"; title: i18n("Media player")
     popup: "applets/mediacontroller/MediaPopup.qml"
     readonly property var player: model.currentPlayer
     readonly property int playback: player ? player.playbackStatus : 0

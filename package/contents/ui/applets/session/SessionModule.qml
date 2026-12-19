@@ -5,7 +5,7 @@ import org.kde.plasma.plasmoid
 import "../../modules"
 
 TrayModule {
-    pluginName: "org.kde.plasma.lock_logout"; title: "Energieoptionen"
+    pluginName: "org.kde.plasma.lock_logout"; title: i18n("Power options")
     icon: "system-shutdown"
     popup: "applets/session/SessionPopup.qml"
     face: "applets/session/SessionFace.qml"

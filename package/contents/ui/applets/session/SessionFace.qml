@@ -29,7 +29,7 @@ Item {
         columns: face.vertical ? 1 : -1
         rows: face.vertical ? -1 : 1
         Repeater {
-            model: face.wide ? face.chosen.concat([{ text: "Alle Energieoptionen", icon: "", menu: true, run: face.openMenu }]) : []
+            model: face.wide ? face.chosen.concat([{ text: i18n("All power options"), icon: "", menu: true, run: face.openMenu }]) : []
             delegate: PlasmaComponents.ToolButton {
                 required property var modelData
                 width: modelData.menu && !face.vertical ? Math.round(face.side * 0.65) : face.side

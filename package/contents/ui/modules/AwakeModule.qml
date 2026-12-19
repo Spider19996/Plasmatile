@@ -4,7 +4,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.batterymonitor
 TrayModule {
-    pluginName: "plasmatile.awake"; title: "Wach halten"
+    pluginName: "plasmatile.awake"; title: i18n("Keep awake")
     popup: ""   // Details like the tile
     readonly property var inh: InhibitionControl {}
     icon: "system-suspend-inhibited-symbolic"

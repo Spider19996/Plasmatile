@@ -1,0 +1,326 @@
+# German translation of Plasmatile.
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: Plasmatile\n"
+"PO-Revision-Date: 2026-12-19 00:00+0100\n"
+"Last-Translator: Spider1996\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Alignment"
+msgstr "Ausrichtung"
+
+msgid "All Plasmatile panels share arrangement and options. When switched on, the state of this panel applies."
+msgstr "Alle Plasmatile-Leisten teilen Anordnung und Optionen. Beim Einschalten gilt der Stand dieser Leiste."
+
+msgid "All monochrome"
+msgstr "Alle einfarbig"
+
+msgid "All power options"
+msgstr "Alle Energieoptionen"
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Back to calendar"
+msgstr "Zurück zum Kalender"
+
+msgid "Balanced"
+msgstr "Ausgeglichen"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Brightness %1 %"
+msgstr "Helligkeit %1 %"
+
+msgid "Brightness & color"
+msgstr "Helligkeit & Farbe"
+
+msgid "Buttons with text"
+msgstr "Buttons mit Text"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Camera indicator"
+msgstr "Kameraanzeige"
+
+msgid "Center"
+msgstr "Mitte"
+
+msgid "Centered"
+msgstr "Zentriert"
+
+msgid "Choose media player"
+msgstr "Medienspieler wählen"
+
+msgid "Choose media player: %1"
+msgstr "Medienspieler wählen: %1"
+
+msgid "Choose own icon …"
+msgstr "Eigenes Icon wählen …"
+
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+msgid "Clock"
+msgstr "Uhr"
+
+msgid "Configure clock and calendar"
+msgstr "Uhr und Kalender einrichten"
+
+msgid "Customize"
+msgstr "Anpassen"
+
+msgid "Desktop"
+msgstr "Arbeitsfläche"
+
+msgid "Disk quota"
+msgstr "Speicherplatzkontingent"
+
+msgid "Disks & devices"
+msgstr "Datenträger & Geräte"
+
+msgid "Do not disturb"
+msgstr "Nicht stören"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Fit to panel height"
+msgstr "An Leistenhöhe anpassen"
+
+msgid "Hibernate"
+msgstr "Ruhezustand"
+
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
+msgid "Hide cover art"
+msgstr "Cover-Bild ausblenden"
+
+msgid "Hide device"
+msgstr "Gerät ausblenden"
+
+msgid "Icon appearance"
+msgstr "Darstellung der Symbole"
+
+msgid "Icons"
+msgstr "Symbole"
+
+msgid "In the panel"
+msgstr "In der Leiste"
+
+msgid "In the panel only when needed"
+msgstr "Nur bei Bedarf in der Leiste"
+
+msgid "In the popup"
+msgstr "Im Popup"
+
+msgid "Input method"
+msgstr "Eingabemethode"
+
+msgid "Invert colors"
+msgstr "Farben umkehren"
+
+msgid "Keep awake"
+msgstr "Wach halten"
+
+msgid "Keyboard indicator"
+msgstr "Tastaturanzeige"
+
+msgid "Keyboard layout"
+msgstr "Tastaturbelegung"
+
+msgid "Left"
+msgstr "Links"
+
+msgctxt "@item alignment"
+msgid "Left"
+msgstr "Linksbündig"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Lock"
+msgstr "Sperren"
+
+msgid "Lock arrangement"
+msgstr "Anordnung sperren"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Make monochrome"
+msgstr "Einfarbig angleichen"
+
+msgid "Media player"
+msgstr "Medienwiedergabe"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Menu: shown in the power menu. Panel: additionally a button of its own in the panel. Order: drag the entries above."
+msgstr "Menü: erscheint im Energiemenü. Taskleiste: zusätzlich ein eigener Knopf unten in der Leiste. Reihenfolge: Einträge oben ziehen."
+
+msgid "Microphone indicator"
+msgstr "Mikrofonanzeige"
+
+msgid "Minimize windows"
+msgstr "Fenster minimieren"
+
+msgid "More time zones"
+msgstr "Weitere Zeitzonen"
+
+msgid "Mute microphone"
+msgstr "Mikrofon stummschalten"
+
+msgid "Muted"
+msgstr "Stumm"
+
+msgid "Networks"
+msgstr "Netzwerke"
+
+msgid "No program is recording."
+msgstr "Kein Programm nimmt gerade auf."
+
+msgid "Nothing playing"
+msgstr "Keine Wiedergabe"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Open menu"
+msgstr "Menü öffnen"
+
+msgid "Open popup"
+msgstr "Popup öffnen"
+
+msgid "Panel"
+msgstr "Taskleiste"
+
+msgid "Peek at desktop"
+msgstr "Blick auf die Arbeitsfläche"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Plasmatile is blocking sleep and screen locking"
+msgstr "Plasmatile verhindert Standby und Bildschirmsperre"
+
+msgid "Power options"
+msgstr "Energieoptionen"
+
+msgid "Power profile"
+msgstr "Energieprofil"
+
+msgid "Power save"
+msgstr "Energiesparen"
+
+msgid "Printers"
+msgstr "Drucker"
+
+msgid "Rear left"
+msgstr "Hinten links"
+
+msgid "Rear right"
+msgstr "Hinten rechts"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Reverse order on top panels"
+msgstr "An oberen Leisten umgekehrt anordnen"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgctxt "@item alignment"
+msgid "Right"
+msgstr "Rechtsbündig"
+
+msgid "Rows/columns"
+msgstr "Zeilen/Spalten"
+
+msgid "Same settings for all panels"
+msgstr "Gleiche Einstellungen für alle Leisten"
+
+msgid "Search city …"
+msgstr "Stadt suchen …"
+
+msgid "Show cover art"
+msgstr "Cover-Bild einblenden"
+
+msgid "Show date"
+msgstr "Datum anzeigen"
+
+msgid "Show device"
+msgstr "Gerät einblenden"
+
+msgid "Show names in the popup"
+msgstr "Namen im Popup anzeigen"
+
+msgid "Show seconds"
+msgstr "Sekunden anzeigen"
+
+msgid "Show/hide devices"
+msgstr "Geräte ein-/ausblenden"
+
+msgid "Shut down"
+msgstr "Herunterfahren"
+
+msgid "Size in the panel"
+msgstr "Größe in der Leiste"
+
+msgid "Sleep"
+msgstr "Standby"
+
+msgid "Switch user"
+msgstr "Benutzer wechseln"
+
+msgid "Tile: left click"
+msgstr "Kachel: Linksklick"
+
+msgid "Tile: right click"
+msgstr "Kachel: Rechtsklick"
+
+msgid "Tiles"
+msgstr "Kacheln"
+
+msgid "Unlock arrangement"
+msgstr "Anordnung entsperren"
+
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Volume %1 %"
+msgstr "Lautstärke %1 %"
+
+msgid "Week %1"
+msgstr "Kalenderwoche %1"
+
+msgid "Week number"
+msgstr "Kalenderwoche"
+
+msgid "Week numbers"
+msgstr "Wochennummern"

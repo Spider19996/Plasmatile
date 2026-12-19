@@ -5,10 +5,10 @@ import "native"
 import "../../modules"
 
 TrayModule {
-    pluginName: "org.kde.plasma.showdesktop"; title: "Blick auf die Arbeitsfläche"
+    pluginName: "org.kde.plasma.showdesktop"; title: i18n("Peek at desktop")
     readonly property ShowDesktop desktop: ShowDesktop {}
     icon: "user-desktop"
-    tileLabel: "Arbeitsfläche"
+    tileLabel: i18n("Desktop")
     tileOn: desktop.showingDesktop
     highlight: desktop.showingDesktop
     activateOnDrag: true

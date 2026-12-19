@@ -32,7 +32,7 @@ Item {
     }
     function setAwake(on) {
         inhibitionControl.isSilent = true
-        if (on) inhibitionControl.inhibit("Plasmatile verhindert Standby und Bildschirmsperre")
+        if (on) inhibitionControl.inhibit(i18n("Plasmatile is blocking sleep and screen locking"))
         else inhibitionControl.uninhibit()
     }
     readonly property string display: "/org/kde/ScreenBrightness/display1"

@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.keyboardindicator as KI
 TrayModule {
-    pluginName: "org.kde.plasma.keyboardindicator"; title: "Tastaturanzeige"
+    pluginName: "org.kde.plasma.keyboardindicator"; title: i18n("Keyboard indicator")
     popup: ""
     readonly property var caps: KI.KeyState { key: Qt.Key_CapsLock }
     readonly property var num: KI.KeyState { key: Qt.Key_NumLock }

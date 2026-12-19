@@ -6,7 +6,7 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.pipewire.monitor as Monitor
 TrayModule {
     id: m
-    pluginName: "org.kde.plasma.cameraindicator"; title: "Kameraanzeige"
+    pluginName: "org.kde.plasma.cameraindicator"; title: i18n("Camera indicator")
     popup: "applets/cameraindicator/CameraPopup.qml"
     readonly property var mon: Monitor.MediaMonitor { role: Monitor.MediaRole.Camera }
     // Many programs (browsers, Discord) read the camera directly, which PipeWire does not see.

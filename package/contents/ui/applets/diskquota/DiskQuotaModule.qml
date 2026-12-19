@@ -4,7 +4,7 @@ import org.kde.plasma.core as PlasmaCore
 import "native"
 import "../../modules"
 TrayModule {
-    pluginName: "org.kde.plasma.diskquota"; title: "Speicherplatzkontingent"
+    pluginName: "org.kde.plasma.diskquota"; title: i18n("Disk quota")
     popup: "applets/diskquota/DiskQuotaPopup.qml"
     readonly property var dq: DiskQuota {}
     icon: dq.iconName

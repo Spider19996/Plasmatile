@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.printmanager as PrintManager
 TrayModule {
-    pluginName: "org.kde.plasma.printmanager"; title: "Drucker"
+    pluginName: "org.kde.plasma.printmanager"; title: i18n("Printers")
     popup: "applets/printmanager/PrinterPopup.qml"
     icon: "printer-symbolic"
     property int printerCount: 0

@@ -38,5 +38,5 @@ Item {
         }
     }
     HoverHandler { id: hover }
-    PlasmaComponents.ToolTip { visible: hover.hovered; text: "Kalenderwoche " + face.week }
+    PlasmaComponents.ToolTip { visible: hover.hovered; text: i18n("Week %1", face.week) }
 }

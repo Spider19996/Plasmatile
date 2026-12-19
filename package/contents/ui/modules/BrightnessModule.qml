@@ -4,7 +4,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.dbus as DBus
 import org.kde.plasma.private.brightnesscontrolplugin
 TrayModule {
-    pluginName: "org.kde.plasma.brightness"; title: "Helligkeit & Farbe"
+    pluginName: "org.kde.plasma.brightness"; title: i18n("Brightness & color")
     popup: ""   // permanently part of the overview
     readonly property var nl: DBus.Properties {
         busType: DBus.BusType.Session; service: "org.kde.KWin.NightLight"; path: "/org/kde/KWin/NightLight"; iface: "org.kde.KWin.NightLight"

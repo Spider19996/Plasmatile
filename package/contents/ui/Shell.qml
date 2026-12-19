@@ -166,7 +166,7 @@ Item {
             const at = Plasmoid.configuration.toggleAt
             let i = list.length
             if (at >= 0) for (let k = 0, seen = 0; k < list.length; k++) { if (seen === at) { i = k; break } if (shownLoc(list[k].id) === "bar") seen++ }
-            list.splice(i, 0, { id: toggleId, title: "Popup öffnen", toggle: true })
+            list.splice(i, 0, { id: toggleId, title: i18n("Open popup"), toggle: true })
         }
         return list
     }
@@ -212,8 +212,8 @@ Item {
         Plasmoid.configuration[key] = l
     }
     readonly property var itemNames: {
-        const n = { tiles: "Kacheln", brightness: "Helligkeit & Farbe", audio: "Lautstärke", icons: "Symbole",
-            wifi: "WLAN", bluetooth: "Bluetooth", dnd: "Nicht stören", profile: "Energieprofil", awake: "Wach halten" }
+        const n = { tiles: i18n("Tiles"), brightness: i18n("Brightness & color"), audio: i18n("Volume"), icons: i18n("Icons"),
+            wifi: "WLAN", bluetooth: "Bluetooth", dnd: i18n("Do not disturb"), profile: i18n("Power profile"), awake: i18n("Keep awake") }
         for (const m of genericMods) n["m:" + m.pluginName] = m.title
         return n
     }
@@ -689,7 +689,7 @@ Item {
                 visible: root.detail !== "" && root.detail !== "none"
                 Layout.fillWidth: true; Layout.fillHeight: true
                 PlasmaComponents.ToolButton {
-                    icon.name: "go-previous"; text: root.detail === "inhibit" ? "Wach halten" : "Energieprofil"
+                    icon.name: "go-previous"; text: root.detail === "inhibit" ? i18n("Keep awake") : i18n("Power profile")
                     onClicked: root.detail = ""
                 }
                 Loader {
@@ -722,14 +722,14 @@ Item {
                     Layout.fillWidth: true
                     ColumnLayout {
                     PlasmaComponents.Switch {
-                        text: "Gleiche Einstellungen für alle Leisten"
+                        text: i18n("Same settings for all panels")
                         checked: Plasmoid.configuration.shareSettings
-                        QQC2.ToolTip.text: "Alle Plasmatile-Leisten teilen Anordnung und Optionen. Beim Einschalten gilt der Stand dieser Leiste."
+                        QQC2.ToolTip.text: i18n("All Plasmatile panels share arrangement and options. When switched on, the state of this panel applies.")
                         QQC2.ToolTip.visible: hovered
                         onToggled: SharedSettings.setShared(Plasmoid.configuration, checked)
                     }
                     PlasmaComponents.Switch {
-                        text: "An oberen Leisten umgekehrt anordnen"
+                        text: i18n("Reverse order on top panels")
                         checked: Plasmoid.configuration.mirrorTop
                         onToggled: Plasmoid.configuration.mirrorTop = checked
                     }
@@ -738,7 +738,7 @@ Item {
                     PlasmaComponents.ToolButton {
                         visible: root.unlocked
                         icon.name: "object-locked"
-                        text: "Fertig"
+                        text: i18n("Done")
                         highlighted: true
                         onClicked: root.unlocked = false
                     }
@@ -820,7 +820,7 @@ Item {
                             PlasmaComponents.ToolButton {
                                 visible: sec.modelData === "m:org.kde.plasma.mediacontroller"
                                 icon.name: Plasmoid.configuration.mediaShowArt ? "view-visible" : "view-hidden"
-                                QQC2.ToolTip.text: Plasmoid.configuration.mediaShowArt ? "Cover-Bild ausblenden" : "Cover-Bild einblenden"
+                                QQC2.ToolTip.text: Plasmoid.configuration.mediaShowArt ? i18n("Hide cover art") : i18n("Show cover art")
                                 QQC2.ToolTip.visible: hovered
                                 onClicked: Plasmoid.configuration.mediaShowArt = !Plasmoid.configuration.mediaShowArt
                             }
@@ -829,7 +829,7 @@ Item {
                                 icon.name: "configure"
                                 checkable: true
                                 checked: sec.opened
-                                QQC2.ToolTip.text: "Anpassen"
+                                QQC2.ToolTip.text: i18n("Customize")
                                 QQC2.ToolTip.visible: hovered
                                 onClicked: sec.opened = !sec.opened
                             }
@@ -838,7 +838,7 @@ Item {
                                 icon.name: "view-visible"
                                 checkable: true
                                 checked: sec.opened
-                                QQC2.ToolTip.text: "Geräte ein-/ausblenden"
+                                QQC2.ToolTip.text: i18n("Show/hide devices")
                                 QQC2.ToolTip.visible: hovered
                                 onClicked: sec.opened = !sec.opened
                             }
@@ -847,7 +847,7 @@ Item {
                                 icon.name: "configure"
                                 checkable: true
                                 checked: root.iconOptions
-                                QQC2.ToolTip.text: "Darstellung der Symbole"
+                                QQC2.ToolTip.text: i18n("Icon appearance")
                                 QQC2.ToolTip.visible: hovered
                                 onClicked: root.iconOptions = !root.iconOptions
                             }
@@ -880,7 +880,7 @@ Item {
     // Right-click menu (arrow/panel): unlock the arrangement
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: root.unlocked ? "Anordnung sperren" : "Anordnung entsperren"
+            text: root.unlocked ? i18n("Lock arrangement") : i18n("Unlock arrangement")
             icon.name: root.unlocked ? "object-locked" : "object-unlocked"
             onTriggered: { root.unlocked = !root.unlocked; if (root.unlocked) { root.activeApplet = null; root.popupOpen = true } }
         }
@@ -914,15 +914,15 @@ Item {
     readonly property var baseTileDefs: ({
         wifi: { name: "WLAN", icon: "network-wireless", prop: "wifi", set: v => backend.setWifi(v), applet: "org.kde.plasma.networkmanagement" },
         bluetooth: { name: "Bluetooth", icon: "preferences-system-bluetooth", prop: "bluetooth", set: v => backend.setBluetooth(v), applet: "org.kde.plasma.bluetooth" },
-        dnd: { name: "Nicht stören", icon: "notifications-disabled", prop: "dnd", set: v => backend.setDnd(v), applet: "org.kde.plasma.notifications" },
-        profile: { name: "Energieprofil", icon: "speedometer", prop: "profileOn", set: v => backend.cycleProfile(), detail: "profile",
-                   label: () => backend.profile === "performance" ? "Leistung" : backend.profile === "power-saver" ? "Energiesparen" : "Ausgeglichen",
+        dnd: { name: i18n("Do not disturb"), icon: "notifications-disabled", prop: "dnd", set: v => backend.setDnd(v), applet: "org.kde.plasma.notifications" },
+        profile: { name: i18n("Power profile"), icon: "speedometer", prop: "profileOn", set: v => backend.cycleProfile(), detail: "profile",
+                   label: () => backend.profile === "performance" ? i18n("Performance") : backend.profile === "power-saver" ? i18n("Power save") : i18n("Balanced"),
                    iconName: () => backend.profile === "performance" ? "battery-profile-performance" : backend.profile === "power-saver" ? "battery-profile-powersave" : "speedometer" },
-        awake: { name: "Wach halten", icon: "system-suspend-inhibited", prop: "awake", set: v => backend.setAwake(v), detail: "inhibit" },
-        brightness: { name: "Helligkeit", icon: "brightness-high", isOn: () => false, set: v => backend.setBrightness(backend.brightness >= 0.99 ? 0.25 : Math.min(1, Math.floor(backend.brightness * 4 + 1.01) / 4)),
-                      label: () => "Helligkeit " + Math.round(backend.brightness * 100) + " %" },
-        audio: { name: "Lautstärke", icon: "audio-volume-high", isOn: () => !backend.muted, set: v => backend.toggleMute(),
-                 label: () => backend.muted ? "Stumm" : "Lautstärke " + Math.round(backend.volume * 100) + " %",
+        awake: { name: i18n("Keep awake"), icon: "system-suspend-inhibited", prop: "awake", set: v => backend.setAwake(v), detail: "inhibit" },
+        brightness: { name: i18n("Brightness"), icon: "brightness-high", isOn: () => false, set: v => backend.setBrightness(backend.brightness >= 0.99 ? 0.25 : Math.min(1, Math.floor(backend.brightness * 4 + 1.01) / 4)),
+                      label: () => i18n("Brightness %1 %", Math.round(backend.brightness * 100)) },
+        audio: { name: i18n("Volume"), icon: "audio-volume-high", isOn: () => !backend.muted, set: v => backend.toggleMute(),
+                 label: () => backend.muted ? i18n("Muted") : i18n("Volume %1 %", Math.round(backend.volume * 100)),
                  iconName: () => backend.muted ? "audio-volume-muted" : "audio-volume-high" }
     })
     readonly property var tileIds: {

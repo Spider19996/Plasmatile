@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.keyboardlayout as Keyboards
 TrayModule {
-    pluginName: "org.kde.plasma.keyboardlayout"; title: "Tastaturbelegung"
+    pluginName: "org.kde.plasma.keyboardlayout"; title: i18n("Keyboard layout")
     popup: ""
     readonly property var kb: Keyboards.KeyboardLayout {}
     readonly property bool multiple: kb.layoutsList.length > 1

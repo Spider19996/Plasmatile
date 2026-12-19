@@ -28,7 +28,7 @@ Rectangle {
         RowLayout {
             PlasmaComponents.Button {
                 icon.name: "document-open"
-                text: "Eigenes Icon wählen …"
+                text: i18n("Choose own icon …")
                 onClicked: {
                     dialog.target = panel.entry.id
                     panel.root.choosingIcon = true
@@ -38,7 +38,7 @@ Rectangle {
             PlasmaComponents.Button {
                 visible: !!panel.entry && panel.root.customIcon(panel.entry.id)
                 icon.name: "edit-undo"
-                text: "Original"
+                text: i18n("Original")
                 onClicked: panel.root.setCustomIcon(panel.entry.id, "")
             }
         }
@@ -56,18 +56,18 @@ Rectangle {
         }
         PlasmaComponents.CheckBox {
             visible: panel.inBar
-            text: "Nur bei Bedarf in der Leiste"
+            text: i18n("In the panel only when needed")
             checked: !!panel.entry && Plasmoid.configuration.autoItems.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleAuto(panel.entry.id)
         }
         PlasmaComponents.CheckBox {
             visible: Plasmoid.configuration.monoIcons
-            text: "Einfarbig angleichen"
+            text: i18n("Make monochrome")
             checked: !!panel.entry && Plasmoid.configuration.monoOff.indexOf(panel.entry.id) < 0
             onToggled: panel.root.toggleOff("monoOff", panel.entry.id)
         }
         PlasmaComponents.CheckBox {
-            text: "Farben umkehren"
+            text: i18n("Invert colors")
             checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleOff("invertList", panel.entry.id)
         }
