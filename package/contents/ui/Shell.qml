@@ -124,7 +124,7 @@ Item {
     readonly property var tailIds: shownIds.slice(shownIds.reduce((last, id, i) => isWide(id) ? i : last, -1) + 1)
     function rebuildEntries() {
         // not while dragging: new lists recreate the icons, also the one being dragged
-        if (dnd.plan || barDrop) { entriesTimer.restart(); return }
+        if (dnd.plan || dnd.barDrop) { entriesTimer.restart(); return }
         const order = Plasmoid.configuration.order
         const all = []
         for (const a of appletList) if (!isHidden(a)) all.push({ id: a.pluginName, title: a.title, icon: a.icon, applet: a })
