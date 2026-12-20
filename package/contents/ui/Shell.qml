@@ -527,7 +527,7 @@ Item {
                         text: slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
                         lineHeight: 0.85
                         color: Math.max(slot.usage, slot.week) >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-                        font.pixelSize: Math.round(Math.max(8, row.cell * 0.4))
+                        font.pixelSize: Math.round(Math.max(8, row.cell * 0.33))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
                         style: Text.Outline; styleColor: Kirigami.Theme.backgroundColor
