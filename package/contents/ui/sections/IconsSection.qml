@@ -87,6 +87,7 @@ ColumnLayout {
                                     visible: !cell.modelData.toggle
                                     shell: root
                                     iconId: cell.modelData.id
+                                    tinted: !!cell.modelData.applet && cell.modelData.applet.tinted === true
                                     original: (cell.modelData.applet ? cell.modelData.applet.icon : cell.modelData.icon) || "application-x-executable"
                                     iconName: cell.modelData.applet ? String(cell.modelData.applet.icon) : cell.modelData.sni ? cell.modelData.sni.iconName : ""
                                     Layout.alignment: Qt.AlignHCenter
@@ -103,8 +104,9 @@ ColumnLayout {
                                     font: Kirigami.Theme.smallFont
                                 }
                             }
-                            QQC2.ToolTip.text: cell.modelData.title || cell.modelData.id
-                            QQC2.ToolTip.visible: !Plasmoid.configuration.iconLabels && hovered && !root.dnd.plan && !cellDrag.active
+                            readonly property string moduleTip: modelData.applet && modelData.applet.tip ? modelData.applet.tip : ""
+                            QQC2.ToolTip.text: (cell.modelData.title || cell.modelData.id) + (moduleTip ? "\n" + moduleTip : "")
+                            QQC2.ToolTip.visible: (!Plasmoid.configuration.iconLabels || moduleTip !== "") && hovered && !root.dnd.plan && !cellDrag.active
                             Kirigami.Icon { // "only when needed" badge
                                 visible: root.unlocked && zone.modelData.key === "bar" && root.isAuto(cell.modelData.id)
                                 anchors { top: parent.top; right: parent.right; margins: 2 }

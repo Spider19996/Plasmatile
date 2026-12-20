@@ -183,9 +183,6 @@ msgstr "Fenster minimieren"
 msgid "More time zones"
 msgstr "Weitere Zeitzonen"
 
-msgid "Mute microphone"
-msgstr "Mikrofon stummschalten"
-
 msgid "Muted"
 msgstr "Stumm"
 
@@ -303,9 +300,6 @@ msgstr "Kacheln"
 
 msgid "Unlock arrangement"
 msgstr "Anordnung entsperren"
-
-msgid "Unmute"
-msgstr "Stummschaltung aufheben"
 
 msgid "View"
 msgstr "Ansicht"

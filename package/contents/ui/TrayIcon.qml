@@ -14,6 +14,8 @@ Item {
     property var original       // the actual icon
     property string iconName
     property string iconId       // single icons can be excluded from the unification
+    property bool tinted: false  // in the accent colour instead of the text colour
+    readonly property color ink: tinted ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
     // icon chosen by the user: theme icon name or file path; it is kept as it is
     readonly property string custom: {
         const e = Plasmoid.configuration.customIcons.find(x => x.startsWith(iconId + "="))
@@ -28,28 +30,29 @@ Item {
 
     Kirigami.Icon {
         anchors.fill: parent
-        visible: !icon.path && !icon.custom.startsWith("/")
+        visible: (!icon.path || icon.tinted) && !icon.custom.startsWith("/")
         source: icon.custom || icon.original
-        isMask: String(source).endsWith("-symbolic.svg")   // own icon files in theme colour
-        layer.enabled: icon.mono
+        isMask: icon.tinted || String(source).endsWith("-symbolic.svg")   // own icon files in theme colour
+        color: icon.ink
+        layer.enabled: icon.mono && !icon.tinted   // tinted: coloured directly, the effect would distort it
         layer.effect: MultiEffect {
             saturation: -1
             brightness: 0.35
             colorization: 1
-            colorizationColor: Kirigami.Theme.textColor
+            colorizationColor: icon.ink
         }
     }
     // Panel variant: all white first, then exactly in text colour (Kirigami.Icon does not load such files)
     Image {
         anchors.fill: parent
-        visible: icon.path !== ""
+        visible: icon.path !== "" && !icon.tinted
         source: icon.path ? "file://" + icon.path : ""
         sourceSize: Qt.size(width, height)
         layer.enabled: true
         layer.effect: MultiEffect {
             brightness: 1
             colorization: 1
-            colorizationColor: Kirigami.Theme.textColor
+            colorizationColor: icon.ink
         }
     }
     Image {

@@ -572,6 +572,7 @@ Item {
                         shell: root
                         iconId: slot.modelData
                         original: slot.applet ? slot.applet.icon : ""
+                        tinted: !!slot.applet && slot.applet.tinted === true
                         iconName: slot.applet ? String(slot.applet.icon) : ""
                     }
                     // b) StatusNotifierItem of an app
@@ -584,12 +585,13 @@ Item {
                         original: slot.sni ? slot.sni.icon : ""
                         iconName: slot.sni ? slot.sni.iconName : ""
                     }
-                    PlasmaCore.ToolTipArea { // Claude: usage on hover
+                    PlasmaCore.ToolTipArea { // Claude: usage, modules: their own text
                         anchors.fill: parent
                         z: 2
-                        active: root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0
-                        mainText: slot.sni ? slot.sni.title || "Claude" : ""
-                        subText: root.claudeUsage.lines.join("\n")
+                        readonly property string moduleTip: slot.applet && slot.applet.tip ? slot.applet.tip : ""
+                        active: moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0
+                        mainText: slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
+                        subText: slot.applet ? moduleTip : root.claudeUsage.lines.join("\n")
                         onContainsMouseChanged: if (containsMouse && active) root.claudeUsage.read()
                     }
                     // Icons can be dragged to another position directly in the panel at any time
