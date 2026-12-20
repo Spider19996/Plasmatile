@@ -572,7 +572,7 @@ Item {
                         shell: root
                         iconId: slot.modelData
                         original: slot.applet ? slot.applet.icon : ""
-                        tinted: !!slot.applet && slot.applet.tinted === true
+                        tint: slot.applet && slot.applet.tint ? slot.applet.tint : ""
                         iconName: slot.applet ? String(slot.applet.icon) : ""
                     }
                     // b) StatusNotifierItem of an app

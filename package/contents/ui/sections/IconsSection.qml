@@ -87,7 +87,7 @@ ColumnLayout {
                                     visible: !cell.modelData.toggle
                                     shell: root
                                     iconId: cell.modelData.id
-                                    tinted: !!cell.modelData.applet && cell.modelData.applet.tinted === true
+                                    tint: cell.modelData.applet && cell.modelData.applet.tint ? cell.modelData.applet.tint : ""
                                     original: (cell.modelData.applet ? cell.modelData.applet.icon : cell.modelData.icon) || "application-x-executable"
                                     iconName: cell.modelData.applet ? String(cell.modelData.applet.icon) : cell.modelData.sni ? cell.modelData.sni.iconName : ""
                                     Layout.alignment: Qt.AlignHCenter

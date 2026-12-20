@@ -17,7 +17,7 @@ QtObject {
     property var tileAction: null      // function() or null
     property var tileAlt: null         // Right click on the tile: function() or null (= popup)
     property bool highlight: false     // Mark the panel icon as active
-    property bool tinted: false        // Colour the icon itself in the accent colour
+    property string tint: ""           // Colour the icon itself: "accent" or "negative" (red)
     property string tip: ""            // Text shown while hovering the panel icon
     property bool activateOnDrag: false // Dragging over the panel icon triggers it
     function wheel(delta) {}           // Mouse wheel on the panel icon

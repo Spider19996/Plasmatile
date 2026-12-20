@@ -14,8 +14,10 @@ Item {
     property var original       // the actual icon
     property string iconName
     property string iconId       // single icons can be excluded from the unification
-    property bool tinted: false  // in the accent colour instead of the text colour
-    readonly property color ink: tinted ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+    property string tint: ""     // "accent" or "negative" instead of the text colour
+    readonly property bool tinted: tint !== ""
+    readonly property color ink: tint === "accent" ? Kirigami.Theme.highlightColor
+        : tint === "negative" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
     // icon chosen by the user: theme icon name or file path; it is kept as it is
     readonly property string custom: {
         const e = Plasmoid.configuration.customIcons.find(x => x.startsWith(iconId + "="))
