@@ -145,9 +145,20 @@ Item {
     // ---- "Show in panel only when needed" (like "Auto" in the original tray) -----
     function isAuto(id) { return Plasmoid.configuration.autoItems.indexOf(id) >= 0 }
     function toggleAuto(id) { toggleOff("autoItems", id) }
+    // Otter also reports updates that apt holds back. Count what an upgrade would really install (-1 = unknown)
+    property int installable: -1
+    readonly property string otterState: { const s = sniMap["otter-pkg"]; return s ? s.title + s.iconName : "" }
+    function countUpdates() {
+        if (otterState && backend) backend.run("command -v apt-get >/dev/null && apt-get -s --with-new-pkgs upgrade 2>/dev/null | grep -c '^Inst '",
+            o => root.installable = o === "" ? -1 : parseInt(o))
+    }
+    onOtterStateChanged: countUpdates()
+    onBackendChanged: countUpdates()
+    Timer { interval: 600000; repeat: true; running: root.otterState !== ""; onTriggered: root.countUpdates() }
     // Is there anything to see right now? Programs report it via status; some (Pikman) stay
     // "active" forever and only show on the icon ("update-none") that nothing is pending.
     function relevant(id) {
+        if (id === "otter-pkg" && installable === 0) return false
         const a = appletById(id)
         if (a) return a.status !== PlasmaCore.Types.PassiveStatus
         const s = sniMap[id]
