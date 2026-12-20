@@ -6,6 +6,11 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.volume
 import org.kde.plasma.private.batterymonitor
 import org.kde.plasma.private.battery
+import org.kde.plasma.networkmanagement as PlasmaNM
+import org.kde.bluezqt as BluezQt
+import org.kde.notificationmanager as NotificationManager
+import org.kde.plasma.private.brightnesscontrolplugin
+import QtQml.Models
 
 Item {
     id: be
@@ -13,11 +18,39 @@ Item {
     // Volume live from PulseAudio (like the original applet), no timer polling
     readonly property real volume: PreferredDevice.sink ? PreferredDevice.sink.volume / PulseAudio.NormalVolume : 0
     readonly property bool muted: PreferredDevice.sink ? PreferredDevice.sink.muted : false
-    property real brightness: 0      // 0..1
-    property int brightnessMax: 10000
-    property bool wifi: false
-    property bool bluetooth: false
+    // All states come from the Plasma modules, which report changes themselves (no polling)
+    readonly property bool wifi: networks.wirelessEnabled
+    readonly property bool bluetooth: BluezQt.Manager.bluetoothOperational
     property bool dnd: false
+    PlasmaNM.EnabledConnections { id: networks }
+    PlasmaNM.Handler { id: network }
+
+    // Brightness of the first display (the brightness section has all of them)
+    property var screen: null
+    readonly property real brightness: screen && screen.maxBrightness > 0 ? screen.brightness / screen.maxBrightness : 0
+    ScreenBrightnessControl { id: screens; isSilent: true }
+    Instantiator {
+        model: screens.displays
+        delegate: QtObject {
+            required property int index
+            required property string displayName
+            required property int brightness
+            required property int maxBrightness
+        }
+        onObjectAdded: (i, o) => { if (i === 0) be.screen = o }
+        onObjectRemoved: (i, o) => { if (be.screen === o) be.screen = null }
+    }
+
+    // "Do not disturb" ends by itself: a timer switches the tile off at that moment
+    NotificationManager.Settings { id: notify; onSettingsChanged: be.checkDnd() }
+    Timer { id: dndEnd; onTriggered: be.checkDnd() }
+    function checkDnd() {
+        const left = notify.notificationsInhibitedUntil.getTime() - Date.now()
+        dnd = left > 0
+        if (left > 0) { dndEnd.interval = Math.min(left, 3600000); dndEnd.restart() }
+        else dndEnd.stop()
+    }
+    Component.onCompleted: checkDnd()
     // "Keep awake": blocks suspend and screen locking (like the battery applet)
     readonly property bool awake: inhibitionControl.isManuallyInhibited
     InhibitionControl { id: inhibitionControl }
@@ -35,8 +68,6 @@ Item {
         if (on) inhibitionControl.inhibit(i18n("Plasmatile is blocking sleep and screen locking"))
         else inhibitionControl.uninhibit()
     }
-    readonly property string display: "/org/kde/ScreenBrightness/display1"
-
     P5Support.DataSource {
         id: sh
         engine: "executable"
@@ -58,38 +89,20 @@ Item {
     }
 
 
-    // Fast (only while the popup is open, a few cheap queries): volume and brightness
-    function refreshFast() {
-        run("busctl --user get-property org.kde.ScreenBrightness " + display + " org.kde.ScreenBrightness.Display MaxBrightness", o => {
-            const m = o.match(/(\d+)/); if (m) be.brightnessMax = parseInt(m[1])
-            run("busctl --user get-property org.kde.ScreenBrightness " + display + " org.kde.ScreenBrightness.Display Brightness", b => {
-                const n = b.match(/(\d+)/); if (n) be.brightness = parseInt(n[1]) / be.brightnessMax
-            })
-        })
-    }
-    // Slow (every 5 s): radios, Bluetooth, do not disturb
-    function refresh() {
-        run("nmcli radio wifi", o => be.wifi = (o === "enabled"))
-        run("bluetoothctl show", o => be.bluetooth = /Powered: yes/.test(o))
-        run("kreadconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until", o => {
-            const t = Date.parse(o); be.dnd = !isNaN(t) && t > Date.now()
-        })
-    }
-
     function setVolume(v) { if (PreferredDevice.sink) PreferredDevice.sink.volume = v * PulseAudio.NormalVolume }
     function toggleMute() { if (PreferredDevice.sink) PreferredDevice.sink.muted = !PreferredDevice.sink.muted }
     function setBrightness(v) {
-        brightness = v
-        run("busctl --user call org.kde.ScreenBrightness " + display
-            + " org.kde.ScreenBrightness.Display SetBrightness iu "
-            + Math.max(1, Math.round(v * brightnessMax)) + " 0")
+        if (screen) screens.setBrightness(screen.displayName, Math.max(1, Math.round(v * screen.maxBrightness)))
     }
-    function setWifi(on) { wifi = on; run("nmcli radio wifi " + (on ? "on" : "off")) }
-    function setBluetooth(on) { bluetooth = on; run("bluetoothctl power " + (on ? "on" : "off")) }
+    function setWifi(on) { network.enableWireless(on) }
+    function setBluetooth(on) {
+        BluezQt.Manager.bluetoothBlocked = !on
+        BluezQt.Manager.adapters.forEach(a => { a.powered = on })
+    }
     function setDnd(on) {
-        dnd = on
-        const until = on ? new Date(Date.now() + 24 * 3600 * 1000).toISOString() : ""
-        run("kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until '" + until + "'")
+        notify.notificationsInhibitedUntil = on ? new Date(Date.now() + 24 * 3600 * 1000) : undefined
+        notify.save()
+        checkDnd()
     }
 
     // StatusNotifierItem action via D-Bus (source: "service/path" or just the service name)
@@ -162,8 +175,4 @@ Item {
         run("busctl --user call " + ref.svc + " " + ref.path + " com.canonical.dbusmenu Event isvu "
             + id + " clicked s '' " + Math.floor(Date.now() / 1000))
     }
-
-    property bool fast: false
-    Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { be.refresh(); be.refreshFast() } }
-    Timer { interval: 1500; running: be.fast; repeat: true; onTriggered: be.refreshFast() }
 }

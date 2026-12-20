@@ -321,3 +321,30 @@ msgstr "Wochennummern"
 
 msgid "Show Claude usage"
 msgstr "Claude-Nutzung anzeigen"
+
+msgid "Own tile"
+msgstr "Eigene Kachel"
+
+msgid "Own tiles"
+msgstr "Eigene Kacheln"
+
+msgid "New tile"
+msgstr "Neue Kachel"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Command, e.g. konsole -e htop"
+msgstr "Befehl, z. B. konsole -e htop"
+
+msgid "Choose icon"
+msgstr "Symbol wählen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Battery on the icon"
+msgstr "Akkustand im Icon"
+
+msgid "Off"
+msgstr "Aus"

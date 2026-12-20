@@ -72,6 +72,18 @@ Rectangle {
             checked: Plasmoid.configuration.showClaudeUsage
             onToggled: Plasmoid.configuration.showClaudeUsage = checked
         }
+        RowLayout {
+            id: batteryChoice
+            visible: !!panel.entry && panel.entry.id === "org.kde.kdeconnect"
+            readonly property var devices: visible && panel.entry.applet ? panel.entry.applet.found : []
+            readonly property var ids: [""].concat(devices.map(d => d.id), ["off"])
+            PlasmaComponents.Label { text: i18n("Battery on the icon") }
+            PlasmaComponents.ComboBox {
+                model: [i18n("Automatic")].concat(batteryChoice.devices.map(d => d.name), [i18n("Off")])
+                currentIndex: Math.max(0, batteryChoice.ids.indexOf(Plasmoid.configuration.kdeBattery))
+                onActivated: i => Plasmoid.configuration.kdeBattery = batteryChoice.ids[i]
+            }
+        }
         PlasmaComponents.CheckBox {
             text: i18n("Invert colors")
             checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0

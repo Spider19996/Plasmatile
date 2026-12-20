@@ -11,6 +11,8 @@ The user interface follows the system language: English by default, German inclu
 - Every element can be an icon in the panel, an icon in the popup, a tile or a full section
 - Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
+- Own tiles that run a command (unlock the arrangement → *Own tiles*)
+- KDE Connect: phone battery, ring, send files, commands (needs KDE Connect)
 - Tray icons of your applications, including their context menus
 - Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count)
 - Microphone and camera icons are tinted while in use; a left click mutes the microphone (red while muted), hovering lists the recording programs

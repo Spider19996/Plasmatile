@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import QtQuick.Window
+import QtQml.Models
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
@@ -60,12 +61,14 @@ Item {
     Component.onCompleted: { NotifGlobals.Globals.addHost(Plasmoid, root); SharedSettings.join(Plasmoid.configuration); introduce() }
     // Modules added later only appear as an icon, not as tile and section as well
     function introduce() {
-        for (const id of ["m:org.kde.plasma.digitalclock", "m:plasmatile.week", "m:org.kde.plasma.lock_logout", "m:plasmatile.microphone"]) {
+        for (const id of ["m:org.kde.plasma.digitalclock", "m:plasmatile.week", "m:org.kde.plasma.lock_logout", "m:plasmatile.microphone", "m:org.kde.kdeconnect"]) {
             if (isOff(Plasmoid.configuration.seenModules, id)) continue
             if (!isOff(Plasmoid.configuration.hiddenSections, id)) toggleOff("hiddenSections", id)
             if (!isOff(Plasmoid.configuration.hiddenTiles, id)) toggleOff("hiddenTiles", id)
             // by default the microphone indicator is in the panel only while in use
             if (id === "m:plasmatile.microphone" && !isAuto("plasmatile.microphone")) toggleAuto("plasmatile.microphone")
+            // KDE Connect too is in the panel only while a device is connected
+            if (id === "m:org.kde.kdeconnect" && !isAuto("org.kde.kdeconnect")) toggleAuto("org.kde.kdeconnect")
             toggleOff("seenModules", id)
         }
         // The camera indicator behaves like the microphone: in the panel, but only while in use
@@ -84,7 +87,33 @@ Item {
     // Visibility (status) of a module changes -> rebuild the list
     readonly property string statusKey: modules.list.map(m => m.status).join(",")
     onStatusKeyChanged: entriesTimer.restart()
-    readonly property var appletList: modules.list
+    readonly property var appletList: modules.list.concat(customModules)
+    // One module per own tile; recreated only when tiles are added or removed, not while one is edited
+    readonly property string customKey: customTiles.map(t => t.id).join("\n")
+    property var customModules: []
+    function collectCustom() {
+        const l = []
+        for (let i = 0; i < customMaker.count; i++) { const o = customMaker.objectAt(i); if (o) l.push(o) }
+        customModules = l
+        entriesTimer.restart()
+    }
+    onCustomTilesChanged: entriesTimer.restart()
+    Instantiator {
+        id: customMaker
+        model: root.customKey ? root.customKey.split("\n") : []
+        delegate: TrayModule {
+            required property string modelData
+            readonly property var own: root.customTiles.find(t => t.id === modelData) || ({})
+            pluginName: modelData
+            title: own.name || i18n("Own tile")
+            icon: own.icon || "system-run"
+            tip: title
+            tileAlt: function() {}   // a right click must not run the command
+            function activate() { if (own.command) { root.popupOpen = false; backend.run(own.command) } }
+        }
+        onObjectAdded: Qt.callLater(root.collectCustom)
+        onObjectRemoved: Qt.callLater(root.collectCustom)
+    }
     property string detail: ""        // "profile" | "inhibit" = power details
     readonly property bool inDetail: activeApplet !== null || detail !== ""
     property var activeApplet: null  // Applet whose full view is open (null = overview)
@@ -369,7 +398,6 @@ Item {
     Loader {
         id: backendLoader
         source: Qt.resolvedUrl("Backend.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "")
-        onLoaded: item.fast = Qt.binding(() => root.popupOpen)
     }
     readonly property var backend: backendLoader.item
     readonly property ClaudeUsage claudeUsage: ClaudeUsage {
@@ -529,16 +557,20 @@ Item {
                     // Claude: 5-hour and weekly usage on the faded icon, one below the other
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
+                    // KDE Connect: battery of the phone, shown the same way
+                    readonly property int charge: applet && applet.battery !== undefined ? applet.battery : -1
                     PlasmaComponents.Label {
                         id: usageLabel
-                        visible: slot.usage >= 0
+                        visible: slot.usage >= 0 || slot.charge >= 0
                         width: row.cell; height: row.cell
                         z: 2
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        text: slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
+                        text: slot.charge >= 0 ? slot.charge + "%" : slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
                         lineHeight: 0.85
                         readonly property int worst: Math.max(slot.usage, slot.week)
-                        color: worst >= 90 ? Kirigami.Theme.negativeTextColor : worst >= 70 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+                        color: slot.charge >= 0 ? (slot.applet.charging ? Kirigami.Theme.positiveTextColor : slot.charge <= 15 ? Kirigami.Theme.negativeTextColor
+                                                  : slot.charge <= 30 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor)
+                             : worst >= 90 ? Kirigami.Theme.negativeTextColor : worst >= 70 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
                         font.pixelSize: Math.round(Math.max(8, row.cell * 0.33))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
@@ -569,6 +601,7 @@ Item {
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
                         anchors.fill: parent
+                        opacity: slot.charge < 0 ? 1 : 0.25
                         visible: !!slot.applet && !slot.faceItem
                         shell: root
                         iconId: slot.modelData
@@ -958,6 +991,12 @@ Item {
         return d
     }
     readonly property var tileDefs: Object.assign({}, baseTileDefs, genericTileDefs())
+
+    // Own tiles: modules like the others (tile or icon) with name, icon and a command; stored as one JSON text per tile
+    readonly property var customTiles: (Plasmoid.configuration.customTiles || []).map(t => {
+        try { return JSON.parse(t) } catch (e) { return null }
+    }).filter(t => t && t.id)
+    function saveCustomTiles(list) { Plasmoid.configuration.customTiles = list.map(t => JSON.stringify(t)) }
     readonly property var baseTileDefs: ({
         wifi: { name: "WLAN", icon: "network-wireless", prop: "wifi", set: v => backend.setWifi(v), applet: "org.kde.plasma.networkmanagement" },
         bluetooth: { name: "Bluetooth", icon: "preferences-system-bluetooth", prop: "bluetooth", set: v => backend.setBluetooth(v), applet: "org.kde.plasma.bluetooth" },

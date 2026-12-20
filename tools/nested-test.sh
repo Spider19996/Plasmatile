@@ -52,6 +52,7 @@ fi
 cat > "$OUT/session.sh" <<EOC
 #!/usr/bin/env bash
 export XDG_CONFIG_HOME=$OUT/config XDG_CACHE_HOME=$OUT/cache
+echo "\$DBUS_SESSION_BUS_ADDRESS" > $OUT/bus
 export QT_LOGGING_RULES="qml*=true;kf.plasma*=true;org.kde.plasma*=true"
 export QML_DISABLE_DISK_CACHE=1
 [ -x "\${QT_PRE:-}" ] && "\$QT_PRE" &
@@ -64,6 +65,15 @@ sleep 1
 kill \$PSH 2>/dev/null
 EOC
 chmod +x "$OUT/session.sh"
-timeout 90 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width "${W:-1280}" --height "${H:-480}" \
+# Own network namespace: services the test session starts (KDE Connect) must not reach
+# the network, they would take the phone away from the real session
+timeout 90 unshare --user --map-current-user --net dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width "${W:-1280}" --height "${H:-480}" \
   --socket plasmatile-test --exit-with-session "$OUT/session.sh" > "$OUT/kwin.log" 2>&1 || true
+# Services started over D-Bus outlive the session: stop everything that uses this test configuration
+left=()
+bus=$(cat "$OUT/bus" 2>/dev/null || echo none)
+for p in /proc/[0-9]*; do
+  { tr '\0' '\n' < "$p/environ" | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$bus" && left+=("${p#/proc/}"); } 2>/dev/null || true
+done
+[[ ${#left[@]} -gt 0 ]] && kill "${left[@]}" 2>/dev/null || true
 echo "Screenshot: $OUT/shot.png"; grep -iE 'plasmatile|TypeError|ReferenceError' "$OUT/plasmashell.log" || true

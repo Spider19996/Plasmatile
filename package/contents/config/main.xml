@@ -28,6 +28,8 @@
     <entry name="clockTimeZones" type="StringList"><default></default></entry>
     <!-- new modules whose tile/section form has already been switched off -->
     <entry name="seenModules" type="StringList"><default>m:org.kde.plasma.digitalclock,m:plasmatile.week,m:org.kde.plasma.lock_logout,m:plasmatile.microphone,auto:org.kde.plasma.cameraindicator</default></entry>
+    <entry name="kdeBattery" type="String"><default></default></entry>
+    <entry name="customTiles" type="StringList"><default></default></entry>
     <entry name="customIcons" type="StringList"><default></default></entry>
     <entry name="toggleAt" type="Int"><default>-1</default></entry>
     <entry name="sessionButtons" type="StringList"><default></default></entry>
