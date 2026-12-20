@@ -107,7 +107,7 @@ QtObject {
         delegate: QtObject {
             required property var model
             readonly property bool full: !!model.IsFullScreen
-            readonly property rect screen: model.ScreenGeometry
+            readonly property rect screen: model.ScreenGeometry || Qt.rect(0, 0, 0, 0)   // undefined while a window closes
             onFullChanged: Qt.callLater(globals.chooseScreen)
             onScreenChanged: Qt.callLater(globals.chooseScreen)
         }
@@ -564,7 +564,7 @@ QtObject {
             required property var image
             required property var iconName
             required property int percentage
-            required property string jobError
+            required property int jobError
             required property bool suspendable
             required property bool killable
             required property QtObject jobDetails

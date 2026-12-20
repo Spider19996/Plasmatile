@@ -49,7 +49,8 @@ PlasmaExtras.Representation {
     PlasmaBt.DevicesProxyModel {
         id: devicesModel
         hideBlockedDevices: true
-        sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+        // assigned late: binding the singleton directly loops while it is being created
+        Component.onCompleted: sourceModel = PlasmaBt.SharedDevicesStateProxyModel
     }
 
     Keys.onDownPressed: event => {

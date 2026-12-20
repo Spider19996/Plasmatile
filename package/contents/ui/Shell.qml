@@ -537,7 +537,8 @@ Item {
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         text: slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
                         lineHeight: 0.85
-                        color: Math.max(slot.usage, slot.week) >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                        readonly property int worst: Math.max(slot.usage, slot.week)
+                        color: worst >= 90 ? Kirigami.Theme.negativeTextColor : worst >= 70 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
                         font.pixelSize: Math.round(Math.max(8, row.cell * 0.33))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })

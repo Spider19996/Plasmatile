@@ -4,12 +4,17 @@ A replacement for the KDE Plasma 6 system tray that works like the Android notif
 
 The user interface follows the system language: English by default, German included. Translations live in `po/` (copy `po/de.po` for a new language).
 
+![The Plasmatile popup: volume, media controls, tiles and icons](docs/screenshot.png)
+
 ## Features
 
 - Every element can be an icon in the panel, an icon in the popup, a tile or a full section
 - Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
 - Tray icons of your applications, including their context menus
+- Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count)
+- Microphone and camera icons are tinted while in use; a left click mutes the microphone (red while muted), hovering lists the recording programs
+- Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 % (can be switched off)
 - Optional monochrome icons, several icon rows, horizontal and vertical panels
 - One shared configuration for all panels, optionally mirrored on top panels
 
