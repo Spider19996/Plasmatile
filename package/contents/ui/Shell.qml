@@ -142,7 +142,13 @@ Item {
     property var entries: []
     property var barIds: []
     readonly property string toggleId: "plasmatile.toggle"
-    function togglePopup() { activeApplet = null; detail = ""; popupOpen = !popupOpen; if (popupOpen) claudeUsage.read() }
+    // The open button: from a single view back to the overview, otherwise open or close
+    function togglePopup() {
+        const single = popupOpen && (activeApplet !== null || detail !== "")
+        activeApplet = null; detail = ""
+        if (!single) popupOpen = !popupOpen
+        if (popupOpen) claudeUsage.read()
+    }
     // Icons actually visible in the panel (for the arrow position)
     readonly property var shownIds: barIds.filter(id => { const a = appletById(id); return id === toggleId || (a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
@@ -740,7 +746,7 @@ Item {
             Layout.maximumWidth: Layout.minimumWidth
             // Only the detail view of an applet needs a minimum height; the overview follows its content
             // The dialog window only grows via the minimum and only shrinks via the maximum height: set both
-            readonly property real wanted: root.detail !== "" && root.detail !== "none" ? (powerDetail.implicitHeight > Kirigami.Units.gridUnit * 4 ? Math.min(powerDetail.implicitHeight, root.maxPopupHeight) : root.powerDetailHeight) : root.inDetail ? (view && view.popupHeight ? view.popupHeight + Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 24) : Math.min(overviewCol.implicitHeight, root.maxPopupHeight)
+            readonly property real wanted: root.detail !== "" && root.detail !== "none" ? (powerDetail.implicitHeight > Kirigami.Units.gridUnit * 4 ? Math.min(powerDetail.implicitHeight, root.maxPopupHeight) : root.powerDetailHeight) : root.inDetail ? (view && view.popupHeight ? view.popupHeight : Kirigami.Units.gridUnit * 24) : Math.min(overviewCol.implicitHeight, root.maxPopupHeight)
             Layout.minimumHeight: wanted
             Layout.preferredHeight: wanted
             Layout.maximumHeight: wanted
@@ -750,10 +756,6 @@ Item {
             ColumnLayout {
                 visible: root.activeApplet !== null
                 Layout.fillWidth: true; Layout.fillHeight: true
-                PlasmaComponents.ToolButton {
-                    icon.name: "go-previous"; text: root.activeApplet ? root.activeApplet.title : ""
-                    onClicked: root.activeApplet = null
-                }
                 Loader {
                     id: appletView
                     Layout.fillWidth: true; Layout.fillHeight: true
@@ -769,10 +771,6 @@ Item {
                 id: powerDetail
                 visible: root.detail !== "" && root.detail !== "none"
                 Layout.fillWidth: true; Layout.fillHeight: true
-                PlasmaComponents.ToolButton {
-                    icon.name: "go-previous"; text: root.detail === "inhibit" ? i18n("Keep awake") : i18n("Power profile")
-                    onClicked: root.detail = ""
-                }
                 Loader {
                     Layout.fillWidth: true
                     active: root.detail !== "" && root.detail !== "none"

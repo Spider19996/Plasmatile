@@ -35,6 +35,7 @@ Item {
             }
             text: Qt.locale().toString(clock.dateTime, format)
             font.pixelSize: Math.max(8, text.size)
+            font.bold: true
         }
         PlasmaComponents.Label {
             x: (parent.width - width) * Plasmoid.configuration.clockAlign / 2

@@ -9,6 +9,7 @@ The user interface follows the system language: English by default, German inclu
 ## Features
 
 - Every element can be an icon in the panel, an icon in the popup, a tile or a full section
+- No back buttons: the popup button leads from a single view back to the overview
 - Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
 - Own tiles that run a command (unlock the arrangement → *Edit own tiles*); per tile: output (none, terminal, popup, notification), run as root, success mark, repeat every 10 s to 1 h with the last line on the tile
