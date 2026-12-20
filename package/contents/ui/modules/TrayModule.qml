@@ -10,6 +10,9 @@ QtObject {
     property string icon: ""
     property int status: PlasmaCore.Types.ActiveStatus
     property string popup: ""          // relative to ui/
+    property string view: ""           // like popup, but never an own section
+    property bool opensView: false     // a click shows "view" instead of calling activate()
+    property string badge: ""          // short text over the panel icon
     property string face: ""           // own representation in the panel instead of an icon
     // Tile (top of the overview): label, state and quick action; default = open popup
     property string tileLabel: ""

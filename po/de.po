@@ -348,3 +348,123 @@ msgstr "Akkustand im Icon"
 
 msgid "Off"
 msgstr "Aus"
+
+msgid "Edit own tiles"
+msgstr "Eigene Kacheln bearbeiten"
+
+msgid "Command, e.g. sudo apt update"
+msgstr "Befehl, z. B. sudo apt update"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Notification"
+msgstr "Benachrichtigung"
+
+msgid "As root"
+msgstr "Als Root"
+
+msgid "Mark success"
+msgstr "Erfolg anzeigen"
+
+msgid "Repeat"
+msgstr "Wiederholen"
+
+msgid "10 seconds"
+msgstr "10 Sekunden"
+
+msgid "1 minute"
+msgstr "1 Minute"
+
+msgid "5 minutes"
+msgstr "5 Minuten"
+
+msgid "30 minutes"
+msgstr "30 Minuten"
+
+msgid "1 hour"
+msgstr "1 Stunde"
+
+msgid "Runs the command regularly and shows its last line on the tile"
+msgstr "Führt den Befehl regelmäßig aus und zeigt die letzte Zeile auf der Kachel"
+
+msgid "%1: done"
+msgstr "%1: fertig"
+
+msgid "%1: failed"
+msgstr "%1: fehlgeschlagen"
+
+msgid "Running…"
+msgstr "Läuft …"
+
+msgid "Failed (code %1)"
+msgstr "Fehlgeschlagen (Code %1)"
+
+msgid "Run again"
+msgstr "Erneut ausführen"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Timer"
+msgstr "Timer"
+
+msgid "%1 left"
+msgstr "Noch %1"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Timer finished"
+msgstr "Timer abgelaufen"
+
+msgid "The time is up."
+msgstr "Die Zeit ist um."
+
+msgid "Hours"
+msgstr "Stunden"
+
+msgid "Minutes"
+msgstr "Minuten"
+
+msgid "Seconds"
+msgstr "Sekunden"
+
+msgid "%1 min"
+msgstr "%1 Min."
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Ring when finished"
+msgstr "Am Ende klingeln"
+
+msgid "5-hour limit: %1 %"
+msgstr "5-Stunden-Limit: %1 %"
+
+msgid "Weekly, all models: %1 %"
+msgstr "Wöchentlich, alle Modelle: %1 %"
+
+msgid "resets %1"
+msgstr "Zurücksetzung %1"
+
+msgid "Do not show again"
+msgstr "Nicht mehr anzeigen"
+
+msgid "Claude CLI is not signed in"
+msgstr "Claude-CLI ist nicht angemeldet"
+
+msgid "The usage shown can be up to 15 minutes old. For current values, sign in in a terminal:"
+msgstr "Die angezeigte Nutzung kann bis zu 15 Minuten alt sein. Für aktuelle Werte im Terminal anmelden:"
+
+msgid "Notify if the CLI is not signed in"
+msgstr "Melden, wenn die CLI nicht angemeldet ist"

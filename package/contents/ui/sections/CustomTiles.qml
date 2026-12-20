@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.iconthemes as KIconThemes
+import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: page
@@ -26,10 +27,13 @@ ColumnLayout {
     // model = number of tiles: the fields stay (and keep the focus) while a tile changes
     Repeater {
         model: page.root.customTiles.length
-        delegate: RowLayout {
+        delegate: ColumnLayout {
             id: line
             required property int index
             readonly property var tile: page.root.customTiles[index] || ({})
+            readonly property bool repeatable: tile.output !== "terminal" && tile.root !== true
+            Layout.fillWidth: true
+            RowLayout {
             PlasmaComponents.ToolButton {
                 icon.name: line.tile.icon || "system-run"
                 PlasmaComponents.ToolTip { text: i18n("Choose icon") }
@@ -44,13 +48,49 @@ ColumnLayout {
             PlasmaComponents.TextField {
                 Layout.fillWidth: true
                 text: line.tile.command || ""
-                placeholderText: i18n("Command, e.g. konsole -e htop")
+                placeholderText: i18n("Command, e.g. sudo apt update")
                 onEditingFinished: page.change(line.index, "command", text)
             }
             PlasmaComponents.ToolButton {
                 icon.name: "edit-delete"
                 PlasmaComponents.ToolTip { text: i18n("Remove") }
                 onClicked: page.root.saveCustomTiles(page.root.customTiles.filter((t, i) => i !== line.index))
+            }
+            }
+            Flow {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+                PlasmaComponents.Label { text: i18n("Output"); height: outputBox.height; verticalAlignment: Text.AlignVCenter }
+                PlasmaComponents.ComboBox {
+                    id: outputBox
+                    readonly property var keys: ["none", "terminal", "popup", "notify"]
+                    model: [i18n("None"), i18n("Terminal"), i18n("In the popup"), i18n("Notification")]
+                    currentIndex: Math.max(0, keys.indexOf(line.tile.output))
+                    onActivated: i => page.change(line.index, "output", keys[i])
+                }
+                PlasmaComponents.CheckBox {
+                    height: outputBox.height
+                    text: i18n("As root")
+                    checked: line.tile.root === true
+                    onToggled: page.change(line.index, "root", checked)
+                }
+                PlasmaComponents.CheckBox {
+                    height: outputBox.height
+                    text: i18n("Mark success")
+                    enabled: line.tile.output !== "terminal"
+                    checked: line.tile.mark === true
+                    onToggled: page.change(line.index, "mark", checked)
+                }
+                PlasmaComponents.Label { text: i18n("Repeat"); height: outputBox.height; verticalAlignment: Text.AlignVCenter; enabled: line.repeatable }
+                PlasmaComponents.ComboBox {
+                    readonly property var seconds: [0, 10, 60, 300, 1800, 3600]
+                    model: [i18n("Off"), i18n("10 seconds"), i18n("1 minute"), i18n("5 minutes"), i18n("30 minutes"), i18n("1 hour")]
+                    enabled: line.repeatable
+                    currentIndex: Math.max(0, seconds.indexOf(line.tile.every || 0))
+                    onActivated: i => page.change(line.index, "every", seconds[i])
+                    PlasmaComponents.ToolTip { text: i18n("Runs the command regularly and shows its last line on the tile") }
+                }
             }
         }
     }

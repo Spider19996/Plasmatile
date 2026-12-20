@@ -71,6 +71,13 @@ Item {
             if (id === "m:org.kde.kdeconnect" && !isAuto("org.kde.kdeconnect")) toggleAuto("org.kde.kdeconnect")
             toggleOff("seenModules", id)
         }
+        // The timer: tile visible, in the panel only while it runs (it has no section of its own)
+        if (!isOff(Plasmoid.configuration.seenModules, "timer")) {
+            for (const key of ["hiddenSections", "hiddenTiles"])
+                if (isOff(Plasmoid.configuration[key], "m:plasmatile.timer")) toggleOff(key, "m:plasmatile.timer")
+            if (!isAuto("plasmatile.timer")) toggleAuto("plasmatile.timer")
+            toggleOff("seenModules", "timer")
+        }
         // The camera indicator behaves like the microphone: in the panel, but only while in use
         const cam = "org.kde.plasma.cameraindicator"
         if (!isOff(Plasmoid.configuration.seenModules, "auto:" + cam)) {
@@ -101,16 +108,7 @@ Item {
     Instantiator {
         id: customMaker
         model: root.customKey ? root.customKey.split("\n") : []
-        delegate: TrayModule {
-            required property string modelData
-            readonly property var own: root.customTiles.find(t => t.id === modelData) || ({})
-            pluginName: modelData
-            title: own.name || i18n("Own tile")
-            icon: own.icon || "system-run"
-            tip: title
-            tileAlt: function() {}   // a right click must not run the command
-            function activate() { if (own.command) { root.popupOpen = false; backend.run(own.command) } }
-        }
+        delegate: CustomModule { shell: root }
         onObjectAdded: Qt.callLater(root.collectCustom)
         onObjectRemoved: Qt.callLater(root.collectCustom)
     }
@@ -435,7 +433,7 @@ Item {
             activeApplet = null; detail = a.pluginName === "plasmatile.profile" ? "profile" : "inhibit"; popupOpen = true
             return
         }
-        if (a.popup === "") {
+        if (a.popup === "" && !a.opensView) {
             // without own popup: volume/brightness live in the overview, otherwise the original click action
             if (a.pluginName === "org.kde.plasma.volume" || a.pluginName === "org.kde.plasma.brightness") { activeApplet = null; popupOpen = true }
             else a.activate()
@@ -559,13 +557,14 @@ Item {
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
                     // KDE Connect: battery of the phone, shown the same way
                     readonly property int charge: applet && applet.battery !== undefined ? applet.battery : -1
+                    readonly property string badge: applet && applet.badge ? applet.badge : ""
                     PlasmaComponents.Label {
                         id: usageLabel
-                        visible: slot.usage >= 0 || slot.charge >= 0
+                        visible: slot.usage >= 0 || slot.charge >= 0 || slot.badge !== ""
                         width: row.cell; height: row.cell
                         z: 2
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        text: slot.charge >= 0 ? slot.charge + "%" : slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
+                        text: slot.badge !== "" ? slot.badge : slot.charge >= 0 ? slot.charge + "%" : slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
                         lineHeight: 0.85
                         readonly property int worst: Math.max(slot.usage, slot.week)
                         color: slot.charge >= 0 ? (slot.applet.charging ? Kirigami.Theme.positiveTextColor : slot.charge <= 15 ? Kirigami.Theme.negativeTextColor
@@ -601,7 +600,7 @@ Item {
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
                         anchors.fill: parent
-                        opacity: slot.charge < 0 ? 1 : 0.25
+                        opacity: slot.charge < 0 && slot.badge === "" ? 1 : 0.25
                         visible: !!slot.applet && !slot.faceItem
                         shell: root
                         iconId: slot.modelData
@@ -758,8 +757,10 @@ Item {
                 Loader {
                     id: appletView
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    active: root.activeApplet !== null && root.activeApplet.popup !== ""
-                    source: active ? Qt.resolvedUrl(root.activeApplet.popup) : ""
+                    readonly property string file: root.activeApplet !== null ? root.activeApplet.popup || root.activeApplet.view : ""
+                    active: file !== ""
+                    source: active ? Qt.resolvedUrl(file) : ""
+                    onLoaded: if (item.module !== undefined) item.module = Qt.binding(() => root.activeApplet)
                 }
             }
 

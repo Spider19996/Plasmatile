@@ -72,6 +72,13 @@ Rectangle {
             checked: Plasmoid.configuration.showClaudeUsage
             onToggled: Plasmoid.configuration.showClaudeUsage = checked
         }
+        PlasmaComponents.CheckBox {
+            visible: !!panel.entry && panel.root.isClaude(panel.entry.id)
+            enabled: Plasmoid.configuration.showClaudeUsage
+            text: i18n("Notify if the CLI is not signed in")
+            checked: Plasmoid.configuration.claudeLoginHint
+            onToggled: Plasmoid.configuration.claudeLoginHint = checked
+        }
         RowLayout {
             id: batteryChoice
             visible: !!panel.entry && panel.entry.id === "org.kde.kdeconnect"

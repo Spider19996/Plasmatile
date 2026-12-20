@@ -10,7 +10,7 @@ import "../applets/session" as Ses
 
 Item {
     readonly property var list: [notifications, clipboard, device, inputMethod, kbLayout, kbIndicator, media, network, bluetooth,
-                                 volume, profile, awake, brightness, printer, camera, microphone, diskQuota, kdeConnect, showDesktop, minimizeAll,
+                                 volume, profile, awake, brightness, printer, camera, microphone, timerModule, diskQuota, kdeConnect, showDesktop, minimizeAll,
                                  clockModule, weekModule, sessionModule]
     Notif.NotificationsModule { id: notifications }
     ClipboardModule { id: clipboard }
@@ -28,6 +28,7 @@ Item {
     PrinterModule { id: printer }
     CameraModule { id: camera }
     MicrophoneModule { id: microphone }
+    TimerModule { id: timerModule }
     DQ.DiskQuotaModule { id: diskQuota }
     KdeConnectModule { id: kdeConnect }
     SD.ShowDesktopModule { id: showDesktop }

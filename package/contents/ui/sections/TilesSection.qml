@@ -85,8 +85,8 @@ Flow {
     PlasmaComponents.Button {
         visible: tileGrid.root.unlocked
         width: tileGrid.width
-        text: i18n("Own tiles")
-        icon.name: "list-add"
+        text: i18n("Edit own tiles")
+        icon.name: "document-edit"
         checkable: true
         checked: tileGrid.customOpen
         onClicked: tileGrid.customOpen = !tileGrid.customOpen

@@ -76,7 +76,7 @@ Item {
             const out = (data.stdout || "").trim()
             disconnectSource(src)
             const cb = be._cb[src]; delete be._cb[src]
-            if (cb) cb(out)
+            if (cb) cb(out, data["exit code"])
         }
     }
     property var _cb: ({})
