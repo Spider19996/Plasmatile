@@ -13,6 +13,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
+import Qt5Compat.GraphicalEffects
 import org.kde.plasma.private.systemtray as SystemTray
 import "modules"
 import "sections"
@@ -515,23 +516,37 @@ Item {
                     Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
                     Layout.preferredHeight: !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
                     Layout.preferredWidth: !shown ? 0 : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
-                    // Claude: a slightly smaller icon with the usage below it ("5-hour/week")
+                    // Claude: 5-hour and weekly usage on the icon, one below the other
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
-                    Layout.alignment: Qt.AlignCenter
                     PlasmaComponents.Label {
+                        id: usageLabel
                         visible: slot.usage >= 0
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                        height: Math.round(row.cell * 0.36)
-                        verticalAlignment: Text.AlignVCenter
-                        text: slot.usage + "%" + (slot.week < 0 ? "" : "/" + slot.week + "%")
+                        width: row.cell; height: row.cell
+                        z: 2
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        text: slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
+                        lineHeight: 0.85
                         color: Math.max(slot.usage, slot.week) >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-                        // the slot is as wide as the others: shrink to fit
-                        width: row.cell
-                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 6
-                        horizontalAlignment: Text.AlignHCenter
-                        font.pixelSize: Math.round(Math.max(9, row.cell * 0.32))
+                        font.pixelSize: Math.round(Math.max(8, row.cell * 0.4))
+                        font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
+                    }
+                    // where the logo lies behind the text, the text takes the opposite colour
+                    PlasmaComponents.Label {
+                        id: inverseLabel
+                        visible: false
+                        width: row.cell; height: row.cell
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        text: usageLabel.text; lineHeight: usageLabel.lineHeight; font: usageLabel.font
+                        color: Kirigami.Theme.backgroundColor
+                    }
+                    OpacityMask {
+                        visible: slot.usage >= 0
+                        width: row.cell; height: row.cell
+                        z: 3
+                        source: inverseLabel
+                        maskSource: slot.usage >= 0 ? appIcon : null
                     }
 
                     Rectangle { // active (e.g. Peek at Desktop)
@@ -566,8 +581,8 @@ Item {
                     }
                     // b) StatusNotifierItem of an app
                     TrayIcon {
-                        width: slot.usage < 0 ? row.cell : Math.round(row.cell * 0.66); height: width
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        id: appIcon
+                        anchors.fill: parent
                         visible: !slot.applet && !!slot.sni
                         shell: root
                         iconId: slot.modelData
