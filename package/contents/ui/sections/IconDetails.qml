@@ -67,6 +67,12 @@ Rectangle {
             onToggled: panel.root.toggleOff("monoOff", panel.entry.id)
         }
         PlasmaComponents.CheckBox {
+            visible: !!panel.entry && panel.root.isClaude(panel.entry.id)
+            text: i18n("Show Claude usage")
+            checked: Plasmoid.configuration.showClaudeUsage
+            onToggled: Plasmoid.configuration.showClaudeUsage = checked
+        }
+        PlasmaComponents.CheckBox {
             text: i18n("Invert colors")
             checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleOff("invertList", panel.entry.id)

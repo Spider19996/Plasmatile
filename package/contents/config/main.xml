@@ -16,6 +16,7 @@
     <entry name="iconSize" type="Int"><default>50</default></entry>
     <entry name="iconRows" type="Int"><default>0</default></entry>
     <entry name="shareSettings" type="Bool"><default>true</default></entry>
+    <entry name="showClaudeUsage" type="Bool"><default>true</default></entry>
     <entry name="monoIcons" type="Bool"><default>true</default></entry>
     <entry name="monoOff" type="StringList"><default>plasmatile.week</default></entry>
     <entry name="invertList" type="StringList"><default></default></entry>

@@ -7,7 +7,7 @@ import QtQuick
 QtObject {
     id: shared
     readonly property var keys: ["order", "iconsHidden", "barHidden", "hiddenSections", "hiddenTiles", "mediaShowArt", "sectionBeside",
-        "autoItems", "scaleIcons", "hiddenAudioDevices", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "customIcons", "clockAnalog", "clockAlign", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "tileList", "sectionList"]
+        "autoItems", "scaleIcons", "hiddenAudioDevices", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "customIcons", "clockAnalog", "clockAlign", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "showClaudeUsage", "tileList", "sectionList"]
     property var members: []
 
     // While copying, the targets report every change back: without a guard they would

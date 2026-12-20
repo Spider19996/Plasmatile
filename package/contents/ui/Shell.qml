@@ -363,7 +363,7 @@ Item {
     readonly property var backend: backendLoader.item
     readonly property ClaudeUsage claudeUsage: ClaudeUsage {
         backend: root.backend
-        sni: { const k = Object.keys(root.sniMap).find(k => root.isClaude(k)); return k ? root.sniMap[k] : null }
+        sni: { if (!Plasmoid.configuration.showClaudeUsage) return null; const k = Object.keys(root.sniMap).find(k => root.isClaude(k)); return k ? root.sniMap[k] : null }
     }
     function isClaude(id) { return String(id).startsWith("Claude_status_icon") }
     SystemTray.StatusNotifierModel { id: trayModel }
@@ -514,7 +514,26 @@ Item {
                     Layout.rowSpan: !root.vertical && wide ? row.rowCount : 1
                     Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
                     Layout.preferredHeight: !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
-                    Layout.preferredWidth: !shown ? 0 : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
+                    Layout.preferredWidth: !shown ? 0 : !faceItem ? (usage < 0 || root.vertical ? row.cell : Math.max(row.cell, Math.ceil(usageLabel.implicitWidth))) : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
+                    // Claude: a slightly smaller icon with the usage below it ("5-hour/week")
+                    readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
+                    readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
+                    Layout.alignment: Qt.AlignCenter
+                    PlasmaComponents.Label {
+                        id: usageLabel
+                        visible: slot.usage >= 0
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                        height: Math.round(row.cell * 0.36)
+                        verticalAlignment: Text.AlignVCenter
+                        text: slot.usage + "%" + (slot.week < 0 ? "" : "/" + slot.week + "%")
+                        color: Math.max(slot.usage, slot.week) >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                        // on vertical panels the width is fixed: shrink to fit
+                        width: root.vertical ? row.cell : implicitWidth
+                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 6
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: Math.round(Math.max(9, row.cell * 0.32))
+                        font.features: ({ "tnum": 1 })
+                    }
 
                     Rectangle { // active (e.g. Peek at Desktop)
                         anchors.fill: parent
@@ -548,7 +567,8 @@ Item {
                     }
                     // b) StatusNotifierItem of an app
                     TrayIcon {
-                        anchors.fill: parent
+                        width: slot.usage < 0 ? row.cell : Math.round(row.cell * 0.66); height: width
+                        anchors.horizontalCenter: parent.horizontalCenter
                         visible: !slot.applet && !!slot.sni
                         shell: root
                         iconId: slot.modelData

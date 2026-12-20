@@ -324,3 +324,6 @@ msgstr "Kalenderwoche"
 
 msgid "Week numbers"
 msgstr "Wochennummern"
+
+msgid "Show Claude usage"
+msgstr "Claude-Nutzung anzeigen"
