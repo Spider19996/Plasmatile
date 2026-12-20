@@ -514,21 +514,20 @@ Item {
                     Layout.rowSpan: !root.vertical && wide ? row.rowCount : 1
                     Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
                     Layout.preferredHeight: !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
-                    Layout.preferredWidth: !shown ? 0 : !faceItem ? (usage < 0 || root.vertical ? row.cell : Math.max(row.cell, Math.ceil(usageLabel.implicitWidth))) : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
+                    Layout.preferredWidth: !shown ? 0 : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
                     // Claude: a slightly smaller icon with the usage below it ("5-hour/week")
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
                     Layout.alignment: Qt.AlignCenter
                     PlasmaComponents.Label {
-                        id: usageLabel
                         visible: slot.usage >= 0
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
                         height: Math.round(row.cell * 0.36)
                         verticalAlignment: Text.AlignVCenter
                         text: slot.usage + "%" + (slot.week < 0 ? "" : "/" + slot.week + "%")
                         color: Math.max(slot.usage, slot.week) >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-                        // on vertical panels the width is fixed: shrink to fit
-                        width: root.vertical ? row.cell : implicitWidth
+                        // the slot is as wide as the others: shrink to fit
+                        width: row.cell
                         fontSizeMode: Text.HorizontalFit; minimumPixelSize: 6
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Math.round(Math.max(9, row.cell * 0.32))
