@@ -115,7 +115,7 @@ Item {
     property var entries: []
     property var barIds: []
     readonly property string toggleId: "plasmatile.toggle"
-    function togglePopup() { activeApplet = null; detail = ""; popupOpen = !popupOpen }
+    function togglePopup() { activeApplet = null; detail = ""; popupOpen = !popupOpen; if (popupOpen) claudeUsage.read() }
     // Icons actually visible in the panel (for the arrow position)
     readonly property var shownIds: barIds.filter(id => { const a = appletById(id); return id === toggleId || (a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
@@ -361,6 +361,11 @@ Item {
         onLoaded: item.fast = Qt.binding(() => root.popupOpen)
     }
     readonly property var backend: backendLoader.item
+    readonly property ClaudeUsage claudeUsage: ClaudeUsage {
+        backend: root.backend
+        sni: { const k = Object.keys(root.sniMap).find(k => root.isClaude(k)); return k ? root.sniMap[k] : null }
+    }
+    function isClaude(id) { return String(id).startsWith("Claude_status_icon") }
     SystemTray.StatusNotifierModel { id: trayModel }
 
     // ---- Tray modules ------------------------------------------------------
@@ -549,6 +554,14 @@ Item {
                         iconId: slot.modelData
                         original: slot.sni ? slot.sni.icon : ""
                         iconName: slot.sni ? slot.sni.iconName : ""
+                    }
+                    PlasmaCore.ToolTipArea { // Claude: usage on hover
+                        anchors.fill: parent
+                        z: 2
+                        active: root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0
+                        mainText: slot.sni ? slot.sni.title || "Claude" : ""
+                        subText: root.claudeUsage.lines.join("\n")
+                        onContainsMouseChanged: if (containsMouse && active) root.claudeUsage.read()
                     }
                     // Icons can be dragged to another position directly in the panel at any time
                     DragHandler {

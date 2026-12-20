@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 
 Item {
@@ -58,6 +59,23 @@ Item {
         source: visible ? "file://" + icon.custom : ""
         sourceSize: Qt.size(width, height)
         fillMode: Image.PreserveAspectFit
+    }
+    // Claude: 5-hour usage in percent
+    Rectangle {
+        readonly property int percent: icon.shell && icon.shell.isClaude(icon.iconId) ? icon.shell.claudeUsage.percent : -1
+        visible: percent >= 0
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+        width: number.implicitWidth + 4; height: number.implicitHeight
+        radius: 3
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.85)
+        PlasmaComponents.Label {
+            id: number
+            anchors.centerIn: parent
+            text: parent.percent + "%"
+            color: parent.percent >= 90 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+            font.pixelSize: Math.max(9, Math.round(icon.height * 0.42))
+            font.bold: true
+        }
     }
     function lookup() { if (mono) shell.findMono(iconName) }
     onMonoChanged: lookup()
