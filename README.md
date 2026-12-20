@@ -18,7 +18,7 @@ The user interface follows the system language: English by default, German inclu
 - Tray icons of your applications, including their context menus
 - Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count)
 - Microphone and camera icons are tinted while in use; a left click mutes the microphone (red while muted), hovering lists the recording programs
-- Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 % (can be switched off). Values are current every minute if the Claude CLI is installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login`); without it they come from the app, which renews them every 15 minutes
+- Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 %, each value on its own (can be switched off). Values are current every minute if the Claude CLI is installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login`); without it they come from the app, which renews them every 15 minutes
 - Optional monochrome icons, several icon rows, horizontal and vertical panels
 - One shared configuration for all panels, optionally mirrored on top panels
 

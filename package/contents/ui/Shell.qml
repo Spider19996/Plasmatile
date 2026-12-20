@@ -570,12 +570,15 @@ Item {
                         width: row.cell; height: row.cell
                         z: 2
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        text: slot.badge !== "" ? slot.badge : slot.charge >= 0 ? slot.charge + "%" : slot.usage + "%" + (slot.week < 0 ? "" : "\n" + slot.week + "%")
+                        textFormat: Text.StyledText
+                        // every number gets its own colour: yellow from 70 %, red from 90 %
+                        function tint(v) { return v >= 90 ? Kirigami.Theme.negativeTextColor : v >= 70 ? "#f5c400" : Kirigami.Theme.textColor }
+                        function part(v) { return "<font color=\"" + tint(v) + "\">" + v + "%</font>" }
+                        text: slot.badge !== "" ? slot.badge : slot.charge >= 0 ? slot.charge + "%" : part(slot.usage) + (slot.week < 0 ? "" : "<br>" + part(slot.week))
                         lineHeight: 0.85
-                        readonly property int worst: Math.max(slot.usage, slot.week)
                         color: slot.charge >= 0 ? (slot.applet.charging ? Kirigami.Theme.positiveTextColor : slot.charge <= 15 ? Kirigami.Theme.negativeTextColor
                                                   : slot.charge <= 30 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor)
-                             : worst >= 90 ? Kirigami.Theme.negativeTextColor : worst >= 70 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+                             : Kirigami.Theme.textColor
                         font.pixelSize: Math.round(Math.max(8, row.cell * 0.33))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
