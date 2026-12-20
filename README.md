@@ -34,7 +34,7 @@ Download the `.plasmoid` file from the [latest release](https://github.com/Spide
 kpackagetool6 -t Plasma/Applet -i plasmatile-*.plasmoid
 ```
 
-Or in Plasma: *Add Widgets → Get New → Install widget from local file*. The release contains compiled modules for x86_64 and Qt 6.10; on other systems build from source.
+Or in Plasma: *Add Widgets → Get New → Install widget from local file*. The release contains compiled modules for x86_64 and the Qt version named in its notes; on other systems build from source. A new version number on `main` creates the release automatically.
 
 ### From source
 

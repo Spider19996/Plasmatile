@@ -1,0 +1,92 @@
+# Releases the version from package/metadata.json as soon as it has none yet.
+# The modules are built against the PikaOS packages (Qt and Plasma private APIs: they fit only those versions).
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [package/metadata.json]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release (off = only build the package as a test)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: debian:sid
+    steps:
+      - name: Add the PikaOS repository and install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl jq zip
+          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/github.gpg
+          echo "deb [signed-by=/usr/share/keyrings/github.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github.list
+          apt-get update
+          apt-get install -y gh
+
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .KPlugin.Version package/metadata.json)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Install the development packages
+        if: steps.version.outputs.exists != 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          install -Dm644 tools/ci/pika-keyring.gpg.key /etc/apt/keyrings/pika-keyring.gpg.key
+          printf 'Types: deb\nURIs: https://ppa.pika-os.com/\nSuites: pika\nComponents: nest raven\nSigned-By: /etc/apt/keyrings/pika-keyring.gpg.key\n' > /etc/apt/sources.list.d/pika.sources
+          printf 'Package: *\nPin: origin ppa.pika-os.com\nPin-Priority: 1001\n' > /etc/apt/preferences.d/pika
+          apt-get update
+          apt-get install -y --no-install-recommends --allow-downgrades \
+            cmake make g++ pkg-config gettext extra-cmake-modules \
+            qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-wayland-dev libwayland-dev \
+            libkf6config-dev libkf6coreaddons-dev libkf6globalaccel-dev libkf6i18n-dev libkf6jobwidgets-dev \
+            libkf6kio-dev libkf6notifications-dev libkf6service-dev libkf6solid-dev libkf6windowsystem-dev \
+            libplasma-dev libksysguard-dev plasma-workspace-dev
+
+      - name: Build the package
+        id: build
+        if: steps.version.outputs.exists != 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          VERBOSE_BUILD=1 bash tools/build-native.sh
+          qt=$(dpkg-query -W -f '${Version}' qt6-base-dev | grep -oE '^[0-9]+\.[0-9]+')
+          plasma=$(dpkg-query -W -f '${Version}' libplasma-dev | grep -oE '^([0-9]+:)?[0-9]+\.[0-9]+' | sed 's/.*://')
+          file=plasmatile-${{ steps.version.outputs.version }}-plasma$plasma-x86_64.plasmoid
+          cp -r LICENSE LICENSES package/
+          (cd package && zip -qr "../$file" .)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "qt=$qt" >> "$GITHUB_OUTPUT"
+          echo "plasma=$plasma" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the package of a test run
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: plasmoid
+          path: ${{ steps.build.outputs.file }}
+
+      - name: Publish the release
+        if: steps.version.outputs.exists != 'true' && (github.event_name == 'push' || inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+          FILE: ${{ steps.build.outputs.file }}
+          QT: ${{ steps.build.outputs.qt }}
+          PLASMA: ${{ steps.build.outputs.plasma }}
+        run: |
+          printf '**Requirements:** KDE Plasma %s, Qt %s, x86_64. Built against PikaOS; other systems may need to build from source.\n\n**Install or update** (`-u` instead of `-i` to update):\n\n```bash\nkpackagetool6 -t Plasma/Applet -i %s\n```\n' "$PLASMA" "$QT" "$FILE" > notes.md
+          gh release create "v$V" "$FILE" --target "$GITHUB_SHA" --title "Plasmatile $V" --notes-file notes.md --generate-notes

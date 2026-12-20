@@ -5,8 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 for d in native/*/; do
   n=$(basename "$d"); b=$(mktemp -d)
-  cmake -S "$d" -B "$b" -G "Unix Makefiles" -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' >/dev/null 2>&1
-  cmake --build "$b" -j"$(nproc)" >/dev/null 2>&1
+  # quiet; the output appears if the build fails (or with VERBOSE_BUILD=1)
+  { cmake -S "$d" -B "$b" -G "Unix Makefiles" -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' &&
+    cmake --build "$b" -j"$(nproc)"; } >"$b/build.log" 2>&1 || { cat "$b/build.log"; exit 1; }
+  [ -z "${VERBOSE_BUILD:-}" ] || cat "$b/build.log"
   rm -rf "package/contents/ui/applets/$n/native"; mkdir -p "package/contents/ui/applets/$n/native"
   cp "$b/out/$n"/* "package/contents/ui/applets/$n/native/"
   sed -i "/^prefer/d" "package/contents/ui/applets/$n/native/qmldir"
