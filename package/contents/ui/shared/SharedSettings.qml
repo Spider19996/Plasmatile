@@ -7,7 +7,7 @@ import QtQuick
 QtObject {
     id: shared
     readonly property var keys: ["order", "iconsHidden", "barHidden", "hiddenSections", "hiddenTiles", "mediaShowArt", "sectionBeside",
-        "autoItems", "scaleIcons", "hiddenAudioDevices", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "customIcons", "customTiles", "timerSeconds", "timerSound", "kdeBattery", "clockAnalog", "clockAlign", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "showClaudeUsage", "claudeLoginHint", "tileList", "sectionList"]
+        "autoItems", "scaleIcons", "hiddenAudioDevices", "audioOrder", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "customIcons", "customTiles", "timerSeconds", "timerSound", "kdeBattery", "clockAnalog", "clockAlign", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "showClaudeUsage", "claudeLoginHint", "tileList", "sectionList"]
     property var members: []
     property bool loginHinted: false   // Claude sign-in notification: once per session, not per panel
 

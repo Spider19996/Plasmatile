@@ -8,6 +8,7 @@
 */
 
 import QtQuick
+import QtQml.Models
 import QtQuick.Layouts
 import QtQuick.Controls
 
@@ -247,6 +248,22 @@ PC3.ItemDelegate {
                     }
                 }
 
+                SmallToolButton { // Plasmatile: device further up (unlocked only)
+                    visible: main.editing && !item.isStream && item.ListView.view.count > 1
+                    enabled: item.DelegateModel.sortedIndex > 0
+                    icon.name: "go-up"
+                    text: i18n("Move up")
+                    onClicked: main.moveDevice(item, -1)
+                    PC3.ToolTip { text: parent.text }
+                }
+                SmallToolButton { // Plasmatile: device further down (unlocked only)
+                    visible: main.editing && !item.isStream && item.ListView.view.count > 1
+                    enabled: item.DelegateModel.sortedIndex < item.ListView.view.count - 1
+                    icon.name: "go-down"
+                    text: i18n("Move down")
+                    onClicked: main.moveDevice(item, 1)
+                    PC3.ToolTip { text: parent.text }
+                }
                 SmallToolButton { // Plasmatile: hide/show a device (unlocked only)
                     visible: main.editing && !item.isStream
                     icon.name: visible && main.deviceHidden(item.model.Name) ? "view-hidden" : "view-visible"

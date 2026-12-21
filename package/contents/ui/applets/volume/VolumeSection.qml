@@ -106,6 +106,17 @@ Item {
     function toggleDevice(name) {
         Plasmoid.configuration.hiddenAudioDevices = deviceHidden(name) ? hiddenDevices.filter(x => x !== name) : hiddenDevices.concat([name])
     }
+    // Plasmatile: own order of the devices (top = first), changed with the arrows while editing
+    readonly property var deviceOrder: Plasmoid.configuration.audioOrder
+    function moveDevice(item, dir) {
+        const v = item.ListView.view
+        const names = []
+        for (let i = 0; i < v.count; i++) { const it = v.itemAtIndex(i); if (it) names.push(it.model.Name) }
+        const i = names.indexOf(item.model.Name), j = i + dir
+        if (i < 0 || j < 0 || j >= names.length) return
+        names.splice(j, 0, names.splice(i, 1)[0])
+        Plasmoid.configuration.audioOrder = names.concat(deviceOrder.filter(x => names.indexOf(x) < 0))
+    }
     function deviceFilters() {
         const hidden = hiddenDevices, all = editing
         return [{ role: "Name", value: name => all || hidden.indexOf(name) < 0 }]
@@ -585,8 +596,7 @@ Item {
                         implicitHeight: contentHeight
                         Accessible.name: upperSectionHeader.text
                         Accessible.role: Accessible.List
-                        model: scrollView.upperModel
-                        delegate: scrollView.upperDelegate
+                        model: SortedDevices { order: main.deviceOrder; sortable: scrollView.upperType === "sink" || scrollView.upperType === "source"; model: scrollView.upperModel; delegate: scrollView.upperDelegate }
                         focus: visible
                         keyNavigationEnabled: true
                         currentIndex: -1
@@ -644,8 +654,7 @@ Item {
                         implicitHeight: contentHeight
                         Accessible.name: lowerSectionHeader.text
                         Accessible.role: Accessible.List
-                        model: scrollView.lowerModel
-                        delegate: scrollView.lowerDelegate
+                        model: SortedDevices { order: main.deviceOrder; sortable: scrollView.lowerType === "sink" || scrollView.lowerType === "source"; model: scrollView.lowerModel; delegate: scrollView.lowerDelegate }
                         keyNavigationEnabled: true
                         currentIndex: -1
                         highlight: PlasmaExtras.Highlight {

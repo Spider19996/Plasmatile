@@ -12,6 +12,7 @@ The user interface follows the system language: English by default, German inclu
 - No back buttons: the popup button leads from a single view back to the overview
 - Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
+- Audio devices can be hidden and sorted: unlock the arrangement, open the volume section with its settings button, then use the arrows next to each device
 - Own tiles that run a command (unlock the arrangement → *Edit own tiles*); per tile: output (none, terminal, popup, notification), run as root, success mark, repeat every 10 s to 1 h with the last line on the tile
 - Timer tile: freely set, shows the remaining time, ends with a notification that stays until acknowledged, ringing can be switched off
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
