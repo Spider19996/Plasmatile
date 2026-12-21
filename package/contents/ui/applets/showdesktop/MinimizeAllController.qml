@@ -41,26 +41,8 @@ Controller {
     
     readonly property var activeByActivityDesktop: ({})
     
-    readonly property Connections activeTaskChangedConnection: Connections {
-        target: tasksModel
-        enabled: controller.active
-
-        function onActiveTaskChanged() {
-            
-            /** QML bindings are not updated yet if the activity or desktop was 
-             * changed; we need to take the info from the TaskManager instead
-             * of reading activityDesktopId
-             */
-            var aDId = tasksModel.data(tasksModel.activeTask, TaskManager.AbstractTasksModel.Activities) + "_" +
-                tasksModel.data(tasksModel.activeTask, TaskManager.AbstractTasksModel.VirtualDesktops)
-            if (tasksModel.activeTask.valid) { // to suppress changing focus to non windows, such as the desktop
-                controller.activeByActivityDesktop[aDId] = false;
-                controller.activeByActivityDesktopChanged();
-                
-                controller.minimizedClients[aDId] = [];
-            }
-        }
-    }
+    // KDE's original forgets the minimized windows as soon as another window gets focus. Here the list is kept:
+    // "Restore" brings back the windows that were minimized even after something else was opened or clicked in between.
 
     /**
      * List of persistent model indexes from task manager model of

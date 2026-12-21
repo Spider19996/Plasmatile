@@ -15,15 +15,18 @@ Item {
     property string iconName
     property string iconId       // single icons can be excluded from the unification
     property string tint: ""     // "accent" or "negative" instead of the text colour
-    readonly property bool tinted: tint !== ""
-    readonly property color ink: tint === "accent" ? Kirigami.Theme.highlightColor
+    readonly property bool orange: Plasmoid.configuration.orangeList.indexOf(iconId) >= 0   // Claude orange
+    readonly property bool tinted: tint !== "" || orange
+    readonly property color ink: orange ? "#d97757" : tint === "accent" ? Kirigami.Theme.highlightColor
+        : tint === "positive" ? Kirigami.Theme.positiveTextColor
         : tint === "negative" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
     // icon chosen by the user: theme icon name or file path; it is kept as it is
     readonly property string custom: {
         const e = Plasmoid.configuration.customIcons.find(x => x.startsWith(iconId + "="))
         return e ? e.slice(iconId.length + 1) : ""
     }
-    readonly property bool mono: !custom && Plasmoid.configuration.monoIcons && Plasmoid.configuration.monoOff.indexOf(iconId) < 0
+    property bool keepColor: false   // show the original colours (icon behind a number)
+    readonly property bool mono: !custom && !keepColor && Plasmoid.configuration.monoIcons && Plasmoid.configuration.monoOff.indexOf(iconId) < 0
     readonly property string path: mono ? (shell.monoPaths[iconName] || "") : ""
 
     // Invert colours (e.g. a white logo on a black disc becomes black on white)

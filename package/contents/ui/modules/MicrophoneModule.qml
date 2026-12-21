@@ -13,7 +13,7 @@ TrayModule {
     // own icons: theme microphones are partly off-centre (Slot-Icons) or carry extras
     icon: Qt.resolvedUrl(muted ? "../icons/mic-muted-symbolic.svg" : "../icons/mic-symbolic.svg")
     status: users.count > 0 ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
-    tint: muted ? "negative" : users.count > 0 ? "accent" : ""
+    tint: muted ? "negative" : users.count > 0 ? "positive" : ""
     // Left and middle click mute; hovering lists the recording programs
     function activate() { if (source) source.muted = !source.muted }
     function middle() { activate() }

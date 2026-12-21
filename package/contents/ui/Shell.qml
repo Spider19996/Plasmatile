@@ -27,8 +27,8 @@ Item {
     // On vertical panels the width is given ("thickness") and the icons grow downwards
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property real thickness: vertical ? width : height
-    implicitWidth: vertical ? 0 : row.implicitWidth + 2 + (arrow.joins || arrow.placed ? 0 : (row.implicitWidth > 0 ? row.columnSpacing : 0) + row.cell)
-    implicitHeight: !vertical ? 0 : row.implicitHeight + 2 + (arrow.joins || arrow.placed ? 0 : (row.implicitHeight > 0 ? row.rowSpacing : 0) + row.cell)
+    implicitWidth: vertical ? 0 : row.implicitWidth + 2 + (arrow.joins || arrow.placed || openBtnOff ? 0 : (row.implicitWidth > 0 ? row.columnSpacing : 0) + row.cell)
+    implicitHeight: !vertical ? 0 : row.implicitHeight + 2 + (arrow.joins || arrow.placed || openBtnOff ? 0 : (row.implicitHeight > 0 ? row.rowSpacing : 0) + row.cell)
     anchors.fill: parent
 
     // Share settings with the other Plasmatile panels (switch next to the move handle)
@@ -58,7 +58,9 @@ Item {
                                  o => NotifGlobals.Globals.externalPopups = o.trim() === "1")
     }
     // Toast popups: the Globals logic (taken from the original) places them relative to our panel
-    Component.onCompleted: { NotifGlobals.Globals.addHost(Plasmoid, root); SharedSettings.join(Plasmoid.configuration); introduce() }
+    Component.onCompleted: {
+        NotifGlobals.Globals.addHost(Plasmoid, root); SharedSettings.join(Plasmoid.configuration); introduce()
+    }
     // Modules added later only appear as an icon, not as tile and section as well
     function introduce() {
         for (const id of ["m:org.kde.plasma.digitalclock", "m:plasmatile.week", "m:org.kde.plasma.lock_logout", "m:plasmatile.microphone", "m:org.kde.kdeconnect"]) {
@@ -150,7 +152,42 @@ Item {
         if (popupOpen) claudeUsage.read()
     }
     // Icons actually visible in the panel (for the arrow position)
-    readonly property var shownIds: barIds.filter(id => { const a = appletById(id); return id === toggleId || (a && !isHidden(a)) || !!sniMap[id] })
+    // The open button can be hidden while the clock (left click = popup) is in the panel; while unlocked it sits in the "Hidden" zone
+    readonly property bool openBtnOff: Plasmoid.configuration.toggleHidden
+        && !!appletById("org.kde.plasma.digitalclock") && shownLoc("org.kde.plasma.digitalclock") === "bar"
+    onOpenBtnOffChanged: entriesTimer.restart()
+    // Microphone and camera share one half-wide icon (microphone above, camera below) while both are in the panel zone
+    readonly property string micId: "plasmatile.microphone"
+    readonly property string camId: "org.kde.plasma.cameraindicator"
+    // screen sharing (portal tray icon, only there while something is shared)
+    readonly property string shareId: "xdg-desktop-portal-kde"
+    readonly property var comboKinds: [micId, camId, shareId]
+    function inCombo(id) { return Plasmoid.configuration.comboIds.indexOf(id) >= 0 }
+    // Icons joined into one (any of microphone, camera, screen sharing): the ones that exist and are in the panel zone
+    readonly property var comboMembers: {
+        const l = comboKinds.filter(id => inCombo(id) && locOf(id) === "bar" && (!!appletById(id) || entries.some(e => e.id === id)))
+        return l.length >= 2 ? l : []
+    }
+    // the member that carries the joint icon: the first one currently in the panel
+    function comboHost() { return comboMembers.find(id => barIds.indexOf(id) >= 0) || "" }
+    // what is drawn in it (screen sharing: white while nothing is shared, red while the portal icon exists)
+    readonly property var comboParts: comboMembers
+    function comboTitle(parts) { return parts.map(id => id === micId ? i18n("Microphone") : id === camId ? i18n("Camera") : i18n("Screen sharing")).join(" + ") }
+    // dragging icons onto each other joins them, dragging one out of the joint icon separates it again
+    // There is one joint icon: joining something to it adds to it; joining two single icons makes a new one
+    // (parts of an older joint icon that are not involved become single again)
+    function mergeCombo(id, target) {
+        const g = comboMembers
+        let l = (g.indexOf(id) >= 0 || g.indexOf(target) >= 0) ? Plasmoid.configuration.comboIds.slice() : []
+        for (const x of [id, target]) if (comboKinds.indexOf(x) >= 0 && l.indexOf(x) < 0) l.push(x)
+        Plasmoid.configuration.comboIds = l
+        entriesTimer.restart()
+    }
+    function splitCombo(id) {
+        Plasmoid.configuration.comboIds = Plasmoid.configuration.comboIds.filter(x => x !== id)
+        entriesTimer.restart()
+    }
+    readonly property var shownIds: barIds.filter(id => { if (comboMembers.indexOf(id) >= 0 && id !== comboHost()) return false; const a = appletById(id); return (id === toggleId && !openBtnOff) || (id !== toggleId && a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
     function isWide(id) { return (id === "org.kde.plasma.digitalclock" && !Plasmoid.configuration.clockAnalog)
         || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) }
@@ -169,7 +206,7 @@ Item {
         }
         const known = order.map(id => all.find(e => e.id === id)).filter(e => e)
         entries = known.concat(all.filter(e => order.indexOf(e.id) < 0))
-        barIds = fullBar().filter(x => x === toggleId ? Plasmoid.configuration.toggleAt >= 0 : shownLoc(x) === "bar")
+        barIds = fullBar().filter(x => x === toggleId ? Plasmoid.configuration.toggleAt >= 0 && !openBtnOff : shownLoc(x) === "bar")
     }
     // All icons of the panel zone (also those that only appear when needed) with the open button at its place.
     // toggleAt counts in this complete list, so the position stays unambiguous.
@@ -224,17 +261,64 @@ Item {
     onRelevanceKeyChanged: entriesTimer.restart()
     function entriesAt(key) {
         const list = entries.filter(e => (unlocked ? locOf(e.id) : shownLoc(e.id)) === key && (unlocked || !e.offline))
+        // joint icon in the panel: its parts are not listed in the popup as well
+        if (!unlocked && key === "popup" && comboHost() !== "") {
+            for (let i = list.length - 1; i >= 0; i--) if (comboMembers.indexOf(list[i].id) >= 0) list.splice(i, 1)
+        }
         // when unlocked the open button is also in the panel zone; it can only be moved there
-        if (unlocked && key === "bar") {
+        // (or in the "Hidden" zone when it is hidden)
+        // the joint icon is one entry (the first part's), the other parts are left out
+        const parts = comboMembers.filter(id => list.some(e => e.id === id))
+        if (parts.length >= 2) {
+            const hi = list.findIndex(e => e.id === parts[0])
+            list[hi] = Object.assign({}, list[hi], { combo: true, parts: parts, title: comboTitle(parts) })
+            for (const id of parts.slice(1)) list.splice(list.findIndex(e => e.id === id), 1)
+        }
+        const hiddenToggle = Plasmoid.configuration.toggleHidden
+        if (unlocked && (hiddenToggle ? key === "hidden" : key === "bar")) {
             const at = Plasmoid.configuration.toggleAt
-            list.splice(at >= 0 ? Math.min(at, list.length) : list.length, 0, { id: toggleId, title: i18n("Open popup"), toggle: true })
+            list.splice(hiddenToggle ? list.length : at >= 0 ? Math.min(at, list.length) : list.length, 0, { id: toggleId, title: i18n("Open popup"), toggle: true })
+        }
+        // the marker for new icons (a place in the panel, not a real icon)
+        if (unlocked && key === "bar") {
+            const cfg = Plasmoid.configuration
+            // left of the marker: it stands in front of the remembered icon; right: it stands behind the remembered icon
+            const nb = cfg.newRight ? cfg.newAfter : cfg.newBefore
+            const found = nb ? list.findIndex(e => e.id === nb) : -1
+            // "^" = the marker stands at the very beginning
+            const at = nb === "^" && cfg.newRight ? 0 : found >= 0 ? found + (cfg.newRight ? 1 : 0) : list.length
+            list.splice(at, 0, { id: newId, title: i18n("New icons"), marker: true })
         }
         return list
     }
     readonly property var popupEntries: entriesAt("popup")
     // Move an icon into a zone and insert it at position idx
+    // idx counts the entries of the zone as shown (with the open button, the marker and the merged microphone/camera icon):
+    // convert it to the position among the real icons of the zone
+    function realIndex(id, key, idx) {
+        const shown = entriesAt(key).map(e => e.id).filter(x => x !== id)
+        const rest = (key === "bar" ? fullBar() : entries.filter(e => locOf(e.id) === key).map(e => e.id)).filter(x => x !== id)
+        for (let i = idx; i < shown.length; i++) { const p = rest.indexOf(shown[i]); if (p >= 0) return p }
+        return rest.length
+    }
     function moveToZone(id, key, idx) {
-        if (id === toggleId) key = "bar"    // the open button always stays in the panel
+        if (id === newId) {    // the marker only moves within the panel: new icons appear in front of the icon that follows it
+            if (key === "bar") {
+                const shown = entriesAt("bar").map(e => e.id).filter(x => x !== id)
+                let nb = "", na = ""
+                for (let i = idx; i < shown.length; i++) if (shown[i] !== toggleId) { nb = shown[i]; break }
+                for (let i = Math.min(idx, shown.length) - 1; i >= 0; i--) if (shown[i] !== toggleId) { na = shown[i]; break }
+                Plasmoid.configuration.newBefore = nb
+                Plasmoid.configuration.newAfter = na || "^"
+            }
+            entriesTimer.restart()
+            return
+        }
+        idx = realIndex(id, key, idx)
+        if (id === toggleId) {    // the open button: in the panel or hidden (the clock then opens the popup)
+            Plasmoid.configuration.toggleHidden = key !== "bar"
+            if (key !== "bar") { entriesTimer.restart(); return }
+        }
         const ih = Plasmoid.configuration.iconsHidden.filter(x => x !== id)
         const bh = Plasmoid.configuration.barHidden.filter(x => x !== id)
         if (key === "hidden") ih.push(id)
@@ -403,7 +487,12 @@ Item {
     // Recalculate when applets, app icons or the selection change (debounced)
     Timer { id: entriesTimer; interval: 60; onTriggered: root.rebuildEntries() }
     onAppletListChanged: entriesTimer.restart()
-    onSniMapChanged: { entriesTimer.restart(); rememberTray() }
+    // An animated icon (screen recording) changes the data many times a second: the icon itself follows at once, but the
+    // list is only rebuilt when something structural changes (programs, names; in the editor also the icon names)
+    readonly property string sniStruct: Object.keys(sniMap).map(k => k + "|" + sniMap[k].title + (unlocked ? "|" + sniMap[k].iconName : "")).join("\n")
+    onSniStructChanged: { entriesTimer.restart(); rememberTray() }
+    readonly property bool headsetPresent: Object.keys(sniMap).some(k => isHeadset(k))
+    onHeadsetPresentChanged: readHeadset()
     // Remove a remembered program that is not running (it comes back by itself if it appears again)
     function forgetTray(id) {
         const without = l => l.filter(x => x !== id)
@@ -415,6 +504,17 @@ Item {
         if (selectedIcon === id) selectedIcon = ""
         entriesTimer.restart()
     }
+    // A program that was never there before appears in the panel where the "New icons" marker sits
+    readonly property string newId: "plasmatile.new"
+    function placeNew(id) {
+        const cfg = Plasmoid.configuration
+        const rest = cfg.order.filter(x => x !== id)
+        let at = -1
+        if (cfg.newRight) { const a = cfg.newAfter === "^" ? -2 : cfg.newAfter ? rest.indexOf(cfg.newAfter) : -1; at = a === -2 ? 0 : a >= 0 ? a + 1 : -1 }
+        else at = cfg.newBefore ? rest.indexOf(cfg.newBefore) : -1
+        rest.splice(at >= 0 ? at : rest.length, 0, id)
+        cfg.order = rest
+    }
     // Remember every tray program once seen (id, name, icon) so it can be arranged without running
     function rememberTray() {
         const known = Plasmoid.configuration.knownTray.slice()
@@ -425,8 +525,8 @@ Item {
             const icon = m.iconName || (typeof m.icon === "string" ? m.icon : "")
             const raw = JSON.stringify({ id: k, title: m.title, icon: icon })
             const i = known.findIndex(r => { try { return JSON.parse(r).id === k } catch (e) { return false } })
-            if (i < 0) { known.push(raw); changed = true }
-            else if (known[i] !== raw) { known[i] = raw; changed = true }
+            if (i < 0) { known.push(raw); changed = true; placeNew(k) }
+            // already known: no write on every title or icon change (a recording changes them all the time)
         }
         if (changed) Plasmoid.configuration.knownTray = known
     }
@@ -451,6 +551,19 @@ Item {
         backend: root.backend
         sni: { if (!Plasmoid.configuration.showClaudeUsage) return null; const k = Object.keys(root.sniMap).find(k => root.isClaude(k)); return k ? root.sniMap[k] : null }
     }
+    // Logitech headset program (g733-tray): its menu starts with "G733: 58 % (...)": that number goes on the icon
+    function isHeadset(id) { return String(id).startsWith("g733-tray") }
+    property int headsetCharge: -1
+    function readHeadset() {
+        const k = Object.keys(sniMap).find(k => isHeadset(k))
+        if (!k || !backend) { headsetCharge = -1; return }
+        backend.fetchMenu(sniMap[k].source, items => {
+            let c = -1
+            for (const i of (items || [])) { const m = /(\d{1,3})\s*%/.exec(i.label || ""); if (m) { c = Math.min(100, parseInt(m[1])); break } }
+            headsetCharge = c
+        })
+    }
+    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.readHeadset() }
     function isClaude(id) { return String(id).startsWith("Claude_status_icon") }
     SystemTray.StatusNotifierModel { id: trayModel }
 
@@ -590,42 +703,59 @@ Item {
                     readonly property var applet: root.appletById(modelData)
                     readonly property var sni: root.sniMap[modelData]
                     readonly property bool isToggle: modelData === root.toggleId
-                    readonly property bool shown: isToggle || (applet && !root.isHidden(applet)) || !!sni
+                    readonly property bool isClock: !!applet && applet.pluginName === "org.kde.plasma.digitalclock"
+                    readonly property bool isCombo: root.comboMembers.indexOf(modelData) >= 0
+                    readonly property bool comboHost: isCombo && root.comboHost() === modelData
+                    readonly property var parts: comboHost ? root.comboParts : []
+                    readonly property bool shown: ((isToggle && !root.openBtnOff) || (applet && !root.isHidden(applet)) || !!sni) && (!isCombo || comboHost)
+                    // mic and camera keep half a cell each; screen sharing gets its own half-cell column beside them
+                    // in a horizontal panel the combined icon takes all rows: microphone above, camera below, each as large as it fits
+                    readonly property bool tall: comboHost && !root.vertical
+                    readonly property real comboSize: slot.below ? iconArea.height / 2 : tall ? Math.min(row.cell, root.thickness / 2) : row.cell / 2
                     visible: shown
                     // In the last, incomplete column one cell lower: the arrow sits at the top right
                     readonly property bool belowArrow: !root.vertical && !arrow.placed && arrow.joins && root.tailIds.indexOf(modelData) >= 0 && root.tailIds.indexOf(modelData) >= root.tailIds.length - root.tailIds.length % row.rowCount
                     readonly property real lift: belowArrow ? row.cell + row.rowSpacing : 0
                     readonly property var faceItem: faceLoader.item
                     readonly property bool wide: !!faceItem && faceItem.wide    // takes all rows
-                    Layout.rowSpan: !root.vertical && wide ? row.rowCount : 1
+                    // numbers below the icons: all icons (except the clock and other faces) are smaller and leave room for them
+                    readonly property bool below: Plasmoid.configuration.percentBelow && !faceItem && !comboHost   // the combined icon has no number: it uses the full height
+                    Item { id: iconArea; anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: slot.below ? Math.round(row.cell * 0.02) : 0 }
+                        height: slot.below ? Math.round(row.cell * 0.64) : parent.height }
+                    Layout.rowSpan: !root.vertical && (wide || tall) ? row.rowCount : 1
                     Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
-                    Layout.preferredHeight: !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
-                    Layout.preferredWidth: !shown ? 0 : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
+                    Layout.preferredHeight: tall ? root.thickness : !faceItem ? row.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : row.cell
+                    Layout.preferredWidth: !shown ? 0 : comboHost ? Math.round(comboSize * (parts.length >= 3 ? 2 : 1)) : !faceItem ? row.cell : root.vertical ? (wide ? root.thickness : row.cell) : faceItem.implicitWidth
                     // Claude: 5-hour and weekly usage on the faded icon, one below the other
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
                     // KDE Connect: battery of the phone, shown the same way
-                    readonly property int charge: applet && applet.battery !== undefined ? applet.battery : -1
+                    readonly property int charge: applet && applet.battery !== undefined ? applet.battery : root.isHeadset(modelData) ? root.headsetCharge : -1
                     readonly property string badge: applet && applet.badge ? applet.badge : ""
                     PlasmaComponents.Label {
                         id: usageLabel
                         visible: slot.usage >= 0 || slot.charge >= 0 || slot.badge !== ""
-                        width: row.cell; height: row.cell
+                        width: row.cell; height: slot.below ? Math.round(row.cell * 0.34) : row.cell
+                        y: slot.below ? row.cell - height : 0
                         z: 2
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         textFormat: Text.StyledText
                         // every number gets its own colour: yellow from 70 %, red from 90 %
                         function tint(v) { return v >= 90 ? Kirigami.Theme.negativeTextColor : v >= 70 ? "#f5c400" : Kirigami.Theme.textColor }
                         function part(v) { return "<font color=\"" + tint(v) + "\">" + v + "%</font>" }
-                        text: slot.badge !== "" ? slot.badge : slot.charge >= 0 ? slot.charge + "%" : part(slot.usage) + (slot.week < 0 ? "" : "<br>" + part(slot.week))
+                        function num(v) { return "<font color=\"" + tint(v) + "\">" + v + "</font>" }
+                        // below the icon on one line: "31/81%"
+                        text: slot.badge !== "" ? slot.badge : slot.charge >= 0 ? slot.charge + "%"
+                              : slot.below ? num(slot.usage) + (slot.week < 0 ? "" : "/" + num(slot.week)) + "%"
+                              : part(slot.usage) + (slot.week < 0 ? "" : "<br>" + part(slot.week))
                         lineHeight: 0.85
-                        color: slot.charge >= 0 ? (slot.applet.charging ? Kirigami.Theme.positiveTextColor : slot.charge <= 15 ? Kirigami.Theme.negativeTextColor
+                        color: slot.charge >= 0 ? (slot.applet && slot.applet.charging ? Kirigami.Theme.positiveTextColor : slot.charge <= 15 ? Kirigami.Theme.negativeTextColor
                                                   : slot.charge <= 30 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor)
                              : Kirigami.Theme.textColor
-                        font.pixelSize: Math.round(Math.max(8, row.cell * 0.33))
+                        font.pixelSize: slot.below ? Math.round(Math.max(8, row.cell * 0.28)) : Math.round(Math.max(8, row.cell * 0.33))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
-                        style: Text.Outline; styleColor: Kirigami.Theme.backgroundColor
+                        style: slot.below ? Text.Normal : Text.Outline; styleColor: Kirigami.Theme.backgroundColor
                     }
 
                     Rectangle { // active (e.g. Peek at Desktop)
@@ -641,30 +771,51 @@ Item {
                         onExited: dragOpen.stop()
                         Timer { id: dragOpen; interval: 250; onTriggered: slot.applet.activate() }
                     }
-                    TileGlyph { anchors.fill: parent; visible: slot.isToggle; open: root.popupOpen }
+                    TileGlyph { anchors.fill: iconArea; visible: slot.isToggle; open: root.popupOpen }
                     Loader {
                         id: faceLoader
                         anchors.fill: parent
                         z: 1    // the face's own buttons lie above the click area
                         Component.onCompleted: if (slot.applet && slot.applet.face) setSource(Qt.resolvedUrl(slot.applet.face),
-                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : {}, { cell: Qt.binding(() => row.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
+                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen) } : {}, { cell: Qt.binding(() => row.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
                     }
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
-                        anchors.fill: parent
-                        opacity: slot.charge < 0 && slot.badge === "" ? 1 : 0.25
-                        visible: !!slot.applet && !slot.faceItem
+                        anchors.fill: iconArea
+                        opacity: slot.below || (slot.charge < 0 && slot.badge === "") ? 1 : 0.5
+                        keepColor: !slot.below && (slot.charge >= 0 || slot.badge !== "")
+                        visible: !!slot.applet && !slot.faceItem && !slot.comboHost
                         shell: root
                         iconId: slot.modelData
                         original: slot.applet ? slot.applet.icon : ""
                         tint: slot.applet && slot.applet.tint ? slot.applet.tint : ""
                         iconName: slot.applet ? String(slot.applet.icon) : ""
                     }
+                    // joint icon: two parts one above the other, a third beside them
+                    Repeater {
+                        model: slot.parts
+                        delegate: TrayIcon {
+                            required property string modelData
+                            required property int index
+                            readonly property var ap: root.appletById(modelData)
+                            readonly property var sn: root.sniMap[modelData]
+                            readonly property bool side: slot.parts.length >= 3 && index === 2
+                            x: side ? slot.comboSize : 0
+                            y: iconArea.y + (side || slot.parts.length === 1 ? (iconArea.height - height) / 2 : index === 0 ? 0 : iconArea.height - height)
+                            width: slot.comboSize; height: width
+                            shell: root
+                            iconId: modelData
+                            original: ap ? ap.icon : sn ? sn.icon : "media-record-symbolic"
+                            tint: ap && ap.tint ? ap.tint : modelData === root.shareId ? (sn ? "negative" : "text") : ""
+                            iconName: ap ? String(ap.icon) : sn ? sn.iconName : "media-record-symbolic"
+                        }
+                    }
                     // b) StatusNotifierItem of an app
                     TrayIcon {
-                        anchors.fill: parent
-                        opacity: slot.usage < 0 ? 1 : 0.25
-                        visible: !slot.applet && !!slot.sni
+                        anchors.fill: iconArea
+                        opacity: slot.below || (slot.usage < 0 && slot.charge < 0) ? 1 : 0.5
+                        keepColor: !slot.below && (slot.usage >= 0 || slot.charge >= 0)
+                        visible: !slot.applet && !!slot.sni && !slot.comboHost
                         shell: root
                         iconId: slot.modelData
                         original: slot.sni ? slot.sni.icon : ""
@@ -673,9 +824,11 @@ Item {
                     PlasmaCore.ToolTipArea { // Claude: usage, modules: their own text
                         anchors.fill: parent
                         z: 2
-                        readonly property string moduleTip: slot.applet && slot.applet.tip ? slot.applet.tip : ""
+                        readonly property string moduleTip: slot.comboHost ? slot.parts.map(id => { const x = root.appletById(id); return x ? x.title + ": " + (x.tip || (x.status === PlasmaCore.Types.ActiveStatus ? i18n("active") : i18n("not in use"))) : (id === root.shareId ? root.comboTitle([id]) + ": " + (root.sniMap[id] ? i18n("active") : i18n("not in use")) : id) }).join("
+")
+                                                          : slot.applet && slot.applet.tip ? slot.applet.tip : ""
                         active: moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0
-                        mainText: slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
+                        mainText: slot.comboHost ? root.comboTitle(slot.parts) : slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
                         subText: slot.applet ? moduleTip : root.claudeUsage.lines.join("\n")
                         onContainsMouseChanged: if (containsMouse && active) root.claudeUsage.read()
                     }
@@ -688,23 +841,48 @@ Item {
                         onActiveTranslationChanged: if (active) root.dnd.dragBar(slot.modelData, slot, activeTranslation, row, barRep, arrow)
                         onActiveChanged: if (!active) root.dnd.dropBar()
                     }
-                    transform: Translate {
-                        x: dh.active ? dh.activeTranslation.x : root.dnd.shiftX("bar:" + slot.modelData)
-                        y: (dh.active ? dh.activeTranslation.y : root.dnd.shiftY("bar:" + slot.modelData)) + slot.lift
-                    }
+                    // first the dragged item follows the pointer, then the others (and the dropped one) slide smoothly
+                    transform: [
+                        Translate { x: dh.active ? dh.activeTranslation.x : 0; y: (dh.active ? dh.activeTranslation.y : 0) + slot.lift },
+                        Translate {
+                            x: root.dnd.shiftX("bar:" + slot.modelData); y: root.dnd.shiftY("bar:" + slot.modelData)
+                            Behavior on x { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on y { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                    ]
                     z: dh.active ? 100 : 0
                     opacity: dh.active ? 0.7 : 1
                     MouseArea {
                         anchors.fill: parent
                         enabled: !root.editMode
                         // Only handle right click for app icons; otherwise it belongs to the widget menu (unlock arrangement)
-                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet ? Qt.RightButton : Qt.NoButton)
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet || slot.comboHost ? Qt.RightButton : Qt.NoButton)
                         onWheel: wheel => { if (slot.applet) slot.applet.wheel(wheel.angleDelta.y); else if (slot.sni) backend.sniScroll(slot.sni.source, wheel.angleDelta.y); else wheel.accepted = false }
                         onClicked: mouse => {
                             if (slot.isToggle) { if (mouse.button === Qt.LeftButton) root.togglePopup(); return }
+                            // Clock: left click = calendar; the popup only when the open button is hidden
+                            if (slot.isClock && root.openBtnOff) {
+                                if (mouse.button === Qt.LeftButton) root.togglePopup()
+                                return
+                            }
+                            if (slot.comboHost) {   // joint icon: the part under the pointer
+                                const ps = slot.parts, n = ps.length
+                                const pid = n >= 3 && mouse.x > width / 2 ? ps[2] : n === 1 ? ps[0] : mouse.y > height / 2 ? ps[1] : ps[0]
+                                const ap = root.appletById(pid), sn = root.sniMap[pid]
+                                if (ap) {
+                                    if (mouse.button === Qt.MiddleButton) ap.middle()
+                                    else if (mouse.button === Qt.LeftButton) { if (root.popupOpen && root.activeApplet === ap) root.popupOpen = false; else root.open(ap) }
+                                } else if (sn) {
+                                    if (mouse.button === Qt.RightButton) root.showSniMenu(sn.source, slot)
+                                    else if (mouse.button === Qt.LeftButton) root.sniActivate(sn, slot)
+                                }
+                                return
+                            }
                             if (slot.applet) {
-                                if (mouse.button === Qt.MiddleButton) slot.applet.middle()
-                                else if (mouse.button === Qt.LeftButton) { if (root.popupOpen && root.activeApplet === slot.applet) root.popupOpen = false; else root.open(slot.applet) }
+                                // shared microphone/camera icon: the upper half is the microphone, the lower one the camera
+                                const ap = slot.applet
+                                if (mouse.button === Qt.MiddleButton) ap.middle()
+                                else if (mouse.button === Qt.LeftButton) { if (root.popupOpen && root.activeApplet === ap) root.popupOpen = false; else root.open(ap) }
                                 return
                             }
                             if (!slot.sni) return
@@ -736,7 +914,7 @@ Item {
         Item {
             id: arrow
             readonly property bool placed: Plasmoid.configuration.toggleAt >= 0
-            visible: !placed
+            visible: !placed && !root.openBtnOff
             DragHandler {
                 id: arrowDrag
                 target: null
@@ -744,10 +922,14 @@ Item {
                 onActiveTranslationChanged: if (active) root.dnd.dragBar(root.toggleId, arrow, activeTranslation, row, barRep, arrow)
                 onActiveChanged: if (!active) root.dnd.dropBar()
             }
-            transform: Translate {
-                x: arrowDrag.active ? arrowDrag.activeTranslation.x : root.dnd.shiftX("bar:" + root.toggleId)
-                y: arrowDrag.active ? arrowDrag.activeTranslation.y : root.dnd.shiftY("bar:" + root.toggleId)
-            }
+            transform: [
+                Translate { x: arrowDrag.active ? arrowDrag.activeTranslation.x : 0; y: arrowDrag.active ? arrowDrag.activeTranslation.y : 0 },
+                Translate {
+                    x: root.dnd.shiftX("bar:" + root.toggleId); y: root.dnd.shiftY("bar:" + root.toggleId)
+                    Behavior on x { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
+            ]
             z: arrowDrag.active ? 100 : 0
             opacity: arrowDrag.active ? 0.7 : 1
             readonly property bool joins: row.rowCount > 1 && root.shownCount > row.rowCount && root.tailIds.length % row.rowCount !== 0
@@ -899,7 +1081,14 @@ Item {
                         readonly property var drag: secDrag.active ? secDrag : boxDrag.active ? boxDrag : null
                         implicitHeight: collapsed ? Math.max(box.implicitHeight, side.implicitHeight)
                                                   : Math.max(secLoader.item ? secLoader.item.implicitHeight : 0, root.unlocked ? side.implicitHeight : 0)
-                        transform: Translate { x: sec.drag ? sec.drag.activeTranslation.x : 0; y: sec.drag ? sec.drag.activeTranslation.y : root.dnd.shiftY("sec:" + sec.modelData) }
+                        transform: [
+                            Translate { x: sec.drag ? sec.drag.activeTranslation.x : 0; y: sec.drag ? sec.drag.activeTranslation.y : 0 },
+                            Translate {
+                                x: root.dnd.shiftX("sec:" + sec.modelData); y: root.dnd.shiftY("sec:" + sec.modelData)
+                                Behavior on x { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on y { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            }
+                        ]
                         z: drag ? 50 : 0
                         opacity: drag ? (root.dnd.plan && root.dnd.plan.form !== "bar" ? 0.3 : 0.6) : 1
                         Component { id: compMod; Loader { Component.onCompleted: setSource(Qt.resolvedUrl("sections/ModuleSection.qml"), { root: root, module: root.moduleById(sec.modelData) }) } }

@@ -13,8 +13,17 @@ The user interface follows the system language: English by default, German inclu
 - Rearrange everything by drag and drop (right-click → *Anordnung entsperren*)
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
 - Audio devices can be hidden and sorted: unlock the arrangement, open the volume section with its settings button, then use the arrows next to each device
+- The clock lights up in the accent colour and pulses once while the popup is open
+- Clock in the panel: left click opens the calendar (only when the open button is hidden: the popup instead), right click is the normal widget menu
+- The open button can be hidden while the clock is in the panel: unlock the arrangement and drag it to *Hidden* (or *In the popup*); drag it back into *In the panel* to get it again
+- Unlocked, the *New icons* marker (+) in the panel zone can be dragged: programs that were never seen before appear in the panel next to it. Tap the marker to choose whether they appear to its left (default) or right (at the end if there is no neighbour)
+- The Claude icon can be coloured in Claude orange (unlocked: select the icon → *Claude orange*)
 - Own tiles that run a command (unlock the arrangement → *Edit own tiles*); per tile: output (none, terminal, popup, notification), run as root, success mark, repeat every 10 s to 1 h with the last line on the tile
 - Timer tile: freely set, shows the remaining time, ends with a notification that stays until acknowledged, ringing can be switched off
+- Options → *Numbers below the icons*: battery and Claude usage (shown as 31/81 %) sit under the icons, which become smaller for it
+- Screen sharing in the joint icon is always there: white while nothing is shared, red during a share
+- Microphone, camera and screen sharing can be joined into one icon by dragging them onto each other in the icon zones (unlocked); to separate a part again select the joint icon and use *Separate: …*
+- Logitech headset (g733-tray): the battery level from its menu is shown on the icon
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
 - Tray icons of your applications, including their context menus
 - Tray programs seen once stay in the arrangement (visible in the options while they are not running, removable with *Forget*)

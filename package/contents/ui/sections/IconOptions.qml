@@ -66,6 +66,15 @@ Rectangle {
 
         Item { implicitWidth: 1 }
         PlasmaComponents.CheckBox {
+            text: i18n("Numbers below the icons")
+            checked: Plasmoid.configuration.percentBelow
+            onToggled: Plasmoid.configuration.percentBelow = checked
+        }
+
+        Item { implicitWidth: 1 }
+
+        Item { implicitWidth: 1 }
+        PlasmaComponents.CheckBox {
             text: i18n("Show names in the popup")
             checked: Plasmoid.configuration.iconLabels
             onToggled: Plasmoid.configuration.iconLabels = checked

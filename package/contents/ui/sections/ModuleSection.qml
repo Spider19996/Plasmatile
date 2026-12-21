@@ -27,6 +27,7 @@ QQC2.Frame {
         clip: true
         active: !frame.compact && !!frame.module && frame.module.popup !== ""
         source: active ? Qt.resolvedUrl("../" + (frame.session && frame.editing ? "applets/session/SessionSettings.qml" : frame.module.popup)) : ""
+        onLoaded: if (item && item.module !== undefined) item.module = Qt.binding(() => frame.module)
     }
     Loader {
         id: compactLoader

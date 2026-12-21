@@ -12,6 +12,7 @@ Item {
     property real cell: 22       // size of one icon
     property real across: 40     // thickness of the panel
     property bool vertical: false
+    property bool open: false     // the popup is open: the clock lights up and pulses once
     readonly property bool analog: Plasmoid.configuration.clockAnalog
     readonly property bool wide: !analog   // digital: across all rows of the panel
     readonly property bool showDate: Plasmoid.configuration.clockShowDate && across >= 30
@@ -19,6 +20,13 @@ Item {
     implicitHeight: analog ? (vertical ? across : cell) : vertical ? text.implicitWidth + Kirigami.Units.smallSpacing * 2 : across
 
     Clock { id: clock; trackSeconds: Plasmoid.configuration.clockSeconds }
+    // short pulse when the popup opens
+    SequentialAnimation {
+        id: pulse
+        NumberAnimation { target: face; property: "scale"; to: 1.12; duration: 110; easing.type: Easing.OutQuad }
+        NumberAnimation { target: face; property: "scale"; to: 1.0; duration: 260; easing.type: Easing.OutBack }
+    }
+    onOpenChanged: if (open) pulse.restart()
 
     Column {
         id: text
@@ -36,12 +44,16 @@ Item {
             text: Qt.locale().toString(clock.dateTime, format)
             font.pixelSize: Math.max(8, text.size)
             font.bold: true
+            color: face.open ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+            Behavior on color { ColorAnimation { duration: 220 } }
         }
         PlasmaComponents.Label {
             x: (parent.width - width) * Plasmoid.configuration.clockAlign / 2
             visible: face.showDate
             text: Qt.locale().toString(clock.dateTime, Qt.locale().dateFormat(Locale.ShortFormat))
             font.pixelSize: Math.max(8, text.size * 0.75)
+            color: face.open ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+            Behavior on color { ColorAnimation { duration: 220 } }
         }
     }
     Loader {

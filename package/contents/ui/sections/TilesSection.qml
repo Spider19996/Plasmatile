@@ -65,10 +65,14 @@ Flow {
             }
             width: off ? 0 : root.cellWidth(tileGrid.width, tileGrid.layout_.inRow(tileGrid.shownTiles.indexOf(modelData)), tileGrid.spacing)
             height: Kirigami.Units.gridUnit * 4
-            transform: Translate {
-                x: tileDrag.active ? tileDrag.activeTranslation.x : root.dnd.shiftX("tile:" + tile.modelData)
-                y: tileDrag.active ? tileDrag.activeTranslation.y : root.dnd.shiftY("tile:" + tile.modelData)
-            }
+            transform: [
+                Translate { x: tileDrag.active ? tileDrag.activeTranslation.x : 0; y: tileDrag.active ? tileDrag.activeTranslation.y : 0 },
+                Translate {
+                    x: root.dnd.shiftX("tile:" + tile.modelData); y: root.dnd.shiftY("tile:" + tile.modelData)
+                    Behavior on x { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
+            ]
             z: tileDrag.active ? 50 : 0
             opacity: tileDrag.active ? (root.dnd.plan && root.dnd.plan.form !== "tile" ? 0.3 : 0.6) : 1
             DragHandler {

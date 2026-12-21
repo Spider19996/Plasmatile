@@ -489,3 +489,47 @@ msgstr "Vergessen (Programm läuft nicht)"
 
 msgid "Subwoofer"
 msgstr "Subwoofer"
+
+
+
+msgid "Microphone and camera"
+msgstr "Mikrofon und Kamera"
+
+msgid "active"
+msgstr "aktiv"
+
+msgid "not in use"
+msgstr "nicht in Benutzung"
+
+msgid "A camera is in use"
+msgstr "Eine Kamera wird verwendet"
+
+msgid "No camera is in use"
+msgstr "Keine Kamera wird verwendet"
+
+msgid "Microphone and camera as one icon"
+msgstr "Mikrofon und Kamera als ein Symbol"
+
+msgid "New icons"
+msgstr "Neue Symbole"
+
+msgid "Claude orange"
+msgstr "Claude-Orange"
+
+msgid "Numbers below the icons"
+msgstr "Zahlen unter den Symbolen"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Screen sharing"
+msgstr "Bildschirmübertragung"
+
+msgid "Separate: %1"
+msgstr "Trennen: %1"
+
+msgid "New icons appear to the right of the marker"
+msgstr "Neue Symbole erscheinen rechts vom Marker"

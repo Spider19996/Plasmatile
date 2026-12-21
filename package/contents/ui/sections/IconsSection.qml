@@ -69,10 +69,14 @@ ColumnLayout {
                             height: Kirigami.Units.gridUnit * (Plasmoid.configuration.iconLabels ? 4 : 2.5)
                             padding: Kirigami.Units.smallSpacing
                             background: SoftBackground { button: cell; on: root.unlocked && root.selectedIcon === cell.modelData.id }
-                            transform: Translate {
-                                x: cellDrag.active ? cellDrag.activeTranslation.x : root.dnd.shiftX("icon:" + cell.modelData.id)
-                                y: cellDrag.active ? cellDrag.activeTranslation.y : root.dnd.shiftY("icon:" + cell.modelData.id)
-                            }
+                            transform: [
+                                Translate { x: cellDrag.active ? cellDrag.activeTranslation.x : 0; y: cellDrag.active ? cellDrag.activeTranslation.y : 0 },
+                                Translate {
+                                    x: root.dnd.shiftX("icon:" + cell.modelData.id); y: root.dnd.shiftY("icon:" + cell.modelData.id)
+                                    Behavior on x { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                    Behavior on y { enabled: root.dnd.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                }
+                            ]
                             z: cellDrag.active ? 50 : 0
                             opacity: cellDrag.active ? 0.6 : 1
                             contentItem: ColumnLayout {
@@ -83,8 +87,39 @@ ColumnLayout {
                                     Layout.alignment: Qt.AlignHCenter
                                     implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth
                                 }
+                                Item { // joint icon: two parts one above the other, a third beside them
+                                    id: comboBox
+                                    visible: !!cell.modelData.combo
+                                    Layout.alignment: Qt.AlignHCenter
+                                    readonly property var parts: cell.modelData.parts || []
+                                    implicitWidth: Kirigami.Units.iconSizes.medium / 2 * (parts.length >= 3 ? 2 : 1); implicitHeight: Kirigami.Units.iconSizes.medium
+                                    Repeater {
+                                        model: comboBox.parts
+                                        delegate: TrayIcon {
+                                            required property string modelData
+                                            required property int index
+                                            readonly property var ap: root.appletById(modelData)
+                                            readonly property var sn: root.sniMap[modelData]
+                                            readonly property bool side: comboBox.parts.length >= 3 && index === 2
+                                            width: Kirigami.Units.iconSizes.medium / 2; height: width
+                                            x: side ? width : 0
+                                            y: side ? (comboBox.height - height) / 2 : index === 0 ? 0 : comboBox.height - height
+                                            shell: root
+                                            iconId: modelData
+                                            original: ap ? ap.icon : sn ? sn.icon : "media-record-symbolic"
+                                            iconName: ap ? String(ap.icon) : sn ? sn.iconName : "media-record-symbolic"
+                                            tint: ap && ap.tint ? ap.tint : modelData === root.shareId ? (sn ? "negative" : "text") : ""
+                                        }
+                                    }
+                                }
+                                Kirigami.Icon { // marker: new icons appear here
+                                    visible: !!cell.modelData.marker
+                                    Layout.alignment: Qt.AlignHCenter
+                                    implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth
+                                    source: "list-add"
+                                }
                                 TrayIcon {
-                                    visible: !cell.modelData.toggle
+                                    visible: !cell.modelData.toggle && !cell.modelData.combo && !cell.modelData.marker
                                     shell: root
                                     iconId: cell.modelData.id
                                     tint: cell.modelData.applet && cell.modelData.applet.tint ? cell.modelData.applet.tint : ""
@@ -147,9 +182,26 @@ ColumnLayout {
                     }
                 }
             }
+            Rectangle {   // options of the marker for new icons
+                visible: zonesCol.root.unlocked && zonesCol.root.selectedIcon === zonesCol.root.newId && zone.modelData.key === "bar"
+                Layout.fillWidth: true
+                implicitHeight: markerOpt.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: Kirigami.Units.largeSpacing
+                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+                ColumnLayout {
+                    id: markerOpt
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Kirigami.Units.largeSpacing }
+                    PlasmaComponents.Label { text: i18n("New icons"); font.bold: true }
+                    PlasmaComponents.CheckBox {
+                        text: i18n("New icons appear to the right of the marker")
+                        checked: Plasmoid.configuration.newRight
+                        onToggled: Plasmoid.configuration.newRight = checked
+                    }
+                }
+            }
             IconDetails {
                 root: zonesCol.root
-                entry: zone.items.find(e => e.id === zonesCol.root.selectedIcon)
+                entry: zone.items.find(e => e.id === zonesCol.root.selectedIcon && !e.marker)
                 inBar: zone.modelData.key === "bar"
                 visible: zonesCol.root.unlocked && !!entry
                 Layout.fillWidth: true

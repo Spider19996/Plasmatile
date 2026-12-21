@@ -26,6 +26,7 @@ Rectangle {
             elide: Text.ElideRight
         }
         RowLayout {
+            visible: !panel.entry || panel.entry.id !== "org.kde.plasma.digitalclock"   // the clock shows a dial, not an icon
             PlasmaComponents.Button {
                 icon.name: "document-open"
                 text: i18n("Choose own icon …")
@@ -40,6 +41,16 @@ Rectangle {
                 icon.name: "edit-undo"
                 text: i18n("Original")
                 onClicked: panel.root.setCustomIcon(panel.entry.id, "")
+            }
+        }
+        // joint icon: separate a part again (joining is done by dragging the icons onto each other)
+        Repeater {
+            model: panel.entry && panel.entry.parts ? panel.entry.parts : []
+            delegate: PlasmaComponents.Button {
+                required property string modelData
+                icon.name: "view-split-left-right"
+                text: i18n("Separate: %1", panel.root.comboTitle([modelData]))
+                onClicked: panel.root.splitCombo(modelData)
             }
         }
         PlasmaComponents.Button {
@@ -71,6 +82,12 @@ Rectangle {
             text: i18n("Make monochrome")
             checked: !!panel.entry && Plasmoid.configuration.monoOff.indexOf(panel.entry.id) < 0
             onToggled: panel.root.toggleOff("monoOff", panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            visible: !!panel.entry && panel.root.isClaude(panel.entry.id)
+            text: i18n("Claude orange")
+            checked: !!panel.entry && Plasmoid.configuration.orangeList.indexOf(panel.entry.id) >= 0
+            onToggled: panel.root.toggleOff("orangeList", panel.entry.id)
         }
         PlasmaComponents.CheckBox {
             visible: !!panel.entry && panel.root.isClaude(panel.entry.id)

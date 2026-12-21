@@ -53,7 +53,7 @@ cat > "$OUT/session.sh" <<EOC
 #!/usr/bin/env bash
 export XDG_CONFIG_HOME=$OUT/config XDG_CACHE_HOME=$OUT/cache
 echo "\$DBUS_SESSION_BUS_ADDRESS" > $OUT/bus
-export QT_LOGGING_RULES="qml*=true;kf.plasma*=true;org.kde.plasma*=true"
+export QT_LOGGING_RULES="${QT_LOGGING_RULES:-qml*=true;kf.plasma*=true;org.kde.plasma*=true}"
 export QML_DISABLE_DISK_CACHE=1
 [ -x "\${QT_PRE:-}" ] && "\$QT_PRE" &
 plasmashell --no-respawn > $OUT/plasmashell.log 2>&1 &
