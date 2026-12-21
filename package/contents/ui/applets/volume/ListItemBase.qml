@@ -215,9 +215,19 @@ PC3.ItemDelegate {
                     PC3.Menu {
                         id: testMenu
                         Repeater {
-                            model: [[i18n("Left"), "front-left"], [i18n("Right"), "front-right"], [i18n("Center"), "front-center"], [i18n("Rear left"), "rear-left"], [i18n("Rear right"), "rear-right"]]
-                                .slice(0, testButton.channels >= 4 ? 5 : 2)
-                                .filter(c => c[1] !== "front-center" || testButton.channels >= 6)
+                            // The sink's real channel layout (stereo, 5.1, 7.1 ...), in the order of the device
+                            model: {
+                                const names = {
+                                    "front-left": i18n("Left"), "front-right": i18n("Right"), "front-center": i18n("Center"), "lfe": i18n("Subwoofer"),
+                                    "side-left": i18n("Side left"), "side-right": i18n("Side right"),
+                                    "rear-left": i18n("Rear left"), "rear-right": i18n("Rear right"), "rear-center": i18n("Rear center")
+                                }
+                                const o = item.type === "sink" ? item.model.PulseObject : null
+                                if (!o) return []
+                                const raw = o.rawChannels && o.rawChannels.length ? o.rawChannels
+                                          : (o.channels || []).map(c => String(c).toLowerCase().replace(/ /g, "-"))
+                                return raw.filter(c => names[c]).map(c => [names[c], c])
+                            }
                             delegate: PC3.MenuItem {
                                 required property var modelData
                                 text: modelData[0]

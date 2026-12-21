@@ -36,7 +36,7 @@ Item {
     // Speaker test: short announcement on the chosen device and channel
     function testSpeaker(device, channel) {
         const q = v => "'" + String(v).replace(/'/g, "'\\''") + "'"
-        const file = "/usr/share/sounds/freedesktop/stereo/audio-channel-" + (channel || "front-center") + ".oga"
+        const file = "/usr/share/sounds/freedesktop/stereo/audio-channel-" + (!channel || channel === "lfe" ? "front-center" : channel) + ".oga"
         testSound.connectSource("paplay --device=" + q(device) + (channel ? " --channel-map=" + channel : "") + " " + file + " # " + Date.now())
     }
     P5Support.DataSource {

@@ -183,6 +183,12 @@ msgstr "Fenster minimieren"
 msgid "More time zones"
 msgstr "Weitere Zeitzonen"
 
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Move up"
+msgstr "Nach oben"
+
 msgid "Muted"
 msgstr "Stumm"
 
@@ -227,6 +233,9 @@ msgstr "Energiesparen"
 
 msgid "Printers"
 msgstr "Drucker"
+
+msgid "Rear center"
+msgstr "Hinten Mitte"
 
 msgid "Rear left"
 msgstr "Hinten links"
@@ -279,6 +288,12 @@ msgstr "Geräte ein-/ausblenden"
 
 msgid "Shut down"
 msgstr "Herunterfahren"
+
+msgid "Side left"
+msgstr "Seitlich links"
+
+msgid "Side right"
+msgstr "Seitlich rechts"
 
 msgid "Size in the panel"
 msgstr "Größe in der Leiste"
@@ -471,3 +486,6 @@ msgstr "Melden, wenn die CLI nicht angemeldet ist"
 
 msgid "Forget (program is not running)"
 msgstr "Vergessen (Programm läuft nicht)"
+
+msgid "Subwoofer"
+msgstr "Subwoofer"
