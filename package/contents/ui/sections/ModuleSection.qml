@@ -15,7 +15,9 @@ QQC2.Frame {
     Layout.fillWidth: true
     // The media player without cover image only needs a flat bar
     readonly property bool compact: !!module && module.pluginName === "org.kde.plasma.mediacontroller" && !Plasmoid.configuration.mediaShowArt
-    implicitHeight: compact ? (compactLoader.item ? compactLoader.item.implicitHeight : 0) : (session || (!!module && module.pluginName === "plasmatile.microphone")) && popupLoader.item ? popupLoader.item.popupHeight : Kirigami.Units.gridUnit * 16
+    // These popups are only as high as their content needs
+    readonly property bool flexible: !!module && ["org.kde.plasma.networkmanagement", "org.kde.plasma.bluetooth", "org.kde.plasma.diskquota"].indexOf(module.pluginName) >= 0
+    implicitHeight: compact ? (compactLoader.item ? compactLoader.item.implicitHeight : 0) : (session || flexible || (!!module && module.pluginName === "plasmatile.microphone")) && popupLoader.item ? popupLoader.item.popupHeight : Kirigami.Units.gridUnit * 16
     padding: 0
     // compact media bar and power buttons entirely without a frame
     Binding { target: frame.background; property: "visible"; value: !frame.compact && !frame.session; when: !!frame.background }

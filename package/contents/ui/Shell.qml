@@ -162,12 +162,29 @@ Item {
         const all = []
         for (const a of appletList) if (!isHidden(a)) all.push({ id: a.pluginName, title: a.title, icon: a.icon, applet: a })
         for (const k in sniMap) if (k) all.push({ id: k, title: sniMap[k].title || k, icon: sniMap[k].icon, sni: sniMap[k] })
+        // Programs seen once stay in the arrangement, also while they are not running (only in the options)
+        for (const raw of Plasmoid.configuration.knownTray) {
+            let k; try { k = JSON.parse(raw) } catch (e) { continue }
+            if (k.id && !all.some(e => e.id === k.id)) all.push({ id: k.id, title: k.title || k.id, icon: k.icon || "application-x-executable", offline: true })
+        }
         const known = order.map(id => all.find(e => e.id === id)).filter(e => e)
         entries = known.concat(all.filter(e => order.indexOf(e.id) < 0))
-        const bar = entries.filter(e => shownLoc(e.id) === "bar").map(e => e.id)
+        barIds = fullBar().filter(x => x === toggleId ? Plasmoid.configuration.toggleAt >= 0 : shownLoc(x) === "bar")
+    }
+    // All icons of the panel zone (also those that only appear when needed) with the open button at its place.
+    // toggleAt counts in this complete list, so the position stays unambiguous.
+    function fullBar() {
+        const bar = entries.filter(e => locOf(e.id) === "bar").map(e => e.id)
         const at = Plasmoid.configuration.toggleAt   // position of the open button chosen by the user, -1 = end
         if (at >= 0) bar.splice(Math.min(at, bar.length), 0, toggleId)
-        barIds = bar
+        else bar.push(toggleId)
+        return bar
+    }
+    // The open button stands in front of the element that follows it in bar (-1 = at the end)
+    function setToggleFrom(bar) {
+        const t = bar.indexOf(toggleId)
+        const rest = bar.filter(x => x !== toggleId)
+        Plasmoid.configuration.toggleAt = t >= 0 && t < bar.length - 1 ? rest.indexOf(bar[t + 1]) : -1
     }
     // Location of an icon: "bar" (default, also for new programs), "popup" or "hidden"
     function locOf(id) {
@@ -206,13 +223,11 @@ Item {
     readonly property string relevanceKey: Plasmoid.configuration.autoItems.map(id => id + ":" + relevant(id)).join()
     onRelevanceKeyChanged: entriesTimer.restart()
     function entriesAt(key) {
-        const list = entries.filter(e => (unlocked ? locOf(e.id) : shownLoc(e.id)) === key)
+        const list = entries.filter(e => (unlocked ? locOf(e.id) : shownLoc(e.id)) === key && (unlocked || !e.offline))
         // when unlocked the open button is also in the panel zone; it can only be moved there
         if (unlocked && key === "bar") {
             const at = Plasmoid.configuration.toggleAt
-            let i = list.length
-            if (at >= 0) for (let k = 0, seen = 0; k < list.length; k++) { if (seen === at) { i = k; break } if (shownLoc(list[k].id) === "bar") seen++ }
-            list.splice(i, 0, { id: toggleId, title: i18n("Open popup"), toggle: true })
+            list.splice(at >= 0 ? Math.min(at, list.length) : list.length, 0, { id: toggleId, title: i18n("Open popup"), toggle: true })
         }
         return list
     }
@@ -225,7 +240,7 @@ Item {
         if (key === "hidden") ih.push(id)
         if (key === "popup") bh.push(id)
         // new order of the panel zone including the open button
-        const before = unlocked ? entriesAt("bar").map(e => e.id) : barIds
+        const before = fullBar()
         const bar = before.filter(x => x !== id)
         if (key === "bar") bar.splice(Math.max(0, Math.min(idx, bar.length)), 0, id)
         const zl = key === "bar" ? bar.filter(x => x !== toggleId) : entries.filter(e => e.id !== id && locOf(e.id) === key).map(e => e.id)
@@ -241,11 +256,8 @@ Item {
         }
         Plasmoid.configuration.iconsHidden = ih
         Plasmoid.configuration.barHidden = bh
-        const t = bar.indexOf(toggleId)
-        if (t >= 0) {
-            const shownBar = x => x !== toggleId && shownLoc(x) === "bar"
-            Plasmoid.configuration.toggleAt = bar.slice(t + 1).some(shownBar) ? bar.slice(0, t).filter(shownBar).length : -1
-        }
+        // the others already count with the new location of the moved icon
+        setToggleFrom(bar)
         entriesTimer.restart()
     }
     function isOff(cfgList, id) { return cfgList.indexOf(id) >= 0 }
@@ -370,8 +382,10 @@ Item {
         const all = barIds.indexOf(toggleId) < 0 ? barIds.concat([toggleId]) : barIds
         const bar = all.filter(x => x !== id)
         bar.splice(Math.max(0, Math.min(newIndex, bar.length)), 0, id)
-        const at = bar.indexOf(toggleId)
-        Plasmoid.configuration.toggleAt = at === bar.length - 1 ? -1 : at
+        // the open button counts in front of the next visible icon (the hidden ones keep their place)
+        const t = bar.indexOf(toggleId)
+        const nxt = t >= 0 && t < bar.length - 1 ? bar[t + 1] : ""
+        let newBar = fullBar().filter(x => x !== toggleId)
         if (id !== toggleId) {
             const others = bar.filter(x => x !== id && x !== toggleId)
             const full = entries.map(e => e.id).filter(x => x !== id)
@@ -381,13 +395,41 @@ Item {
             else if (others.length > 0) pos = full.indexOf(others[others.length - 1]) + 1
             full.splice(pos, 0, id)
             Plasmoid.configuration.order = full
+            newBar = full.filter(x => locOf(x) === "bar")
         }
+        Plasmoid.configuration.toggleAt = nxt ? newBar.indexOf(nxt) : -1
         entriesTimer.restart()
     }
     // Recalculate when applets, app icons or the selection change (debounced)
     Timer { id: entriesTimer; interval: 60; onTriggered: root.rebuildEntries() }
     onAppletListChanged: entriesTimer.restart()
-    onSniMapChanged: entriesTimer.restart()
+    onSniMapChanged: { entriesTimer.restart(); rememberTray() }
+    // Remove a remembered program that is not running (it comes back by itself if it appears again)
+    function forgetTray(id) {
+        const without = l => l.filter(x => x !== id)
+        Plasmoid.configuration.knownTray = Plasmoid.configuration.knownTray.filter(r => { try { return JSON.parse(r).id !== id } catch (e) { return true } })
+        Plasmoid.configuration.order = without(Plasmoid.configuration.order)
+        Plasmoid.configuration.iconsHidden = without(Plasmoid.configuration.iconsHidden)
+        Plasmoid.configuration.barHidden = without(Plasmoid.configuration.barHidden)
+        Plasmoid.configuration.autoItems = without(Plasmoid.configuration.autoItems)
+        if (selectedIcon === id) selectedIcon = ""
+        entriesTimer.restart()
+    }
+    // Remember every tray program once seen (id, name, icon) so it can be arranged without running
+    function rememberTray() {
+        const known = Plasmoid.configuration.knownTray.slice()
+        let changed = false
+        for (const k in sniMap) {
+            const m = sniMap[k]
+            if (!k || !m.title) continue
+            const icon = m.iconName || (typeof m.icon === "string" ? m.icon : "")
+            const raw = JSON.stringify({ id: k, title: m.title, icon: icon })
+            const i = known.findIndex(r => { try { return JSON.parse(r).id === k } catch (e) { return false } })
+            if (i < 0) { known.push(raw); changed = true }
+            else if (known[i] !== raw) { known[i] = raw; changed = true }
+        }
+        if (changed) Plasmoid.configuration.knownTray = known
+    }
     Connections {
         target: Plasmoid.configuration
         function onOrderChanged() { entriesTimer.restart() }
@@ -396,6 +438,7 @@ Item {
         function onBarHiddenChanged() { entriesTimer.restart() }
         function onIconsHiddenChanged() { entriesTimer.restart() }
         function onToggleAtChanged() { entriesTimer.restart() }
+        function onKnownTrayChanged() { entriesTimer.restart() }
     }
 
     // Load the backend with a version stamp so hot reload renews Backend.qml too

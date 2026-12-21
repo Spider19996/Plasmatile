@@ -20,6 +20,9 @@ Item {
     readonly property bool inPanel: false
     readonly property bool compactInPanel: false
     QtObject { id: cfg }
+    // Plasmatile: as high as the list needs, within limits
+    readonly property real popupHeight: Math.min(Math.max(listView.contentHeight, Kirigami.Units.gridUnit * 8), Kirigami.Units.gridUnit * 28)
+    implicitHeight: popupHeight
 
 
 
@@ -35,7 +38,6 @@ Item {
         id: root
 
         width: Kirigami.Units.gridUnit * 20
-        height: Kirigami.Units.gridUnit * 14
 
         // HACK: connection to reset currentIndex to -1. Without this, when
         // uninstalling filelight, the selection highlight remains fixed (which is wrong)

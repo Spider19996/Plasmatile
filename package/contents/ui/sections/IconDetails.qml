@@ -42,6 +42,12 @@ Rectangle {
                 onClicked: panel.root.setCustomIcon(panel.entry.id, "")
             }
         }
+        PlasmaComponents.Button {
+            visible: !!panel.entry && !!panel.entry.offline
+            icon.name: "edit-delete"
+            text: i18n("Forget (program is not running)")
+            onClicked: panel.root.forgetTray(panel.entry.id)
+        }
         Loader {
             Layout.fillWidth: true
             active: panel.visible && !!panel.entry && panel.entry.id === "org.kde.plasma.lock_logout"

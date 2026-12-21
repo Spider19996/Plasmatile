@@ -22,6 +22,9 @@ ColumnLayout {
 
     spacing: 0
 
+    // Plasmatile: height the list needs
+    readonly property real wantedHeight: connectionView.contentHeight + (connectivityMessage.visible ? connectivityMessage.height : 0)
+
     Keys.forwardTo: [connectionView]
 
     Kirigami.InlineMessage {

@@ -9,6 +9,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.networkmanagement as PlasmaNM
 
@@ -19,6 +20,8 @@ PlasmaExtras.Representation {
     required property PlasmaNM.NetworkStatus nmStatus
 
     readonly property alias stackDepth: stack.depth
+    // Plasmatile: as high as the list needs, within limits
+    readonly property real wantedHeight: Math.min(Math.max((header.visible ? header.height : 0) + (stack.depth > 1 ? Kirigami.Units.gridUnit * 20 : connectionListPage.wantedHeight), (connectionListPage.count > 0 ? 0 : Kirigami.Units.gridUnit * 8)), Kirigami.Units.gridUnit * 32)
 
     function popStack(): void {
         stack.pop()

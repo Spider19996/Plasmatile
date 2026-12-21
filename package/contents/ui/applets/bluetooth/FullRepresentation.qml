@@ -33,7 +33,9 @@ PlasmaExtras.Representation {
     readonly property bool emptyList: BluezQt.Manager.devices.length === 0
 
     implicitWidth: Kirigami.Units.gridUnit * 24
-    implicitHeight: Kirigami.Units.gridUnit * 24
+    // Plasmatile: as high as the device list needs, within limits
+    readonly property real wantedHeight: Math.min(Math.max((toolbar.visible ? toolbar.height : 0) + listView.contentHeight + listView.bottomMargin, (listView.count > 0 ? 0 : Kirigami.Units.gridUnit * 8)), Kirigami.Units.gridUnit * 32)
+    implicitHeight: wantedHeight
 
     focus: true
     collapseMarginsHint: true

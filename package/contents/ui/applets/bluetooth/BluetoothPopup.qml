@@ -28,7 +28,11 @@ Item {
     readonly property alias configureAction: configureAction
 
 
+    readonly property real popupHeight: full.wantedHeight
+    implicitHeight: popupHeight
+
     FullRepresentation {
+        id: full
         anchors.fill: parent
         plasmoidItem: root
         addDeviceAction: root.addDeviceAction

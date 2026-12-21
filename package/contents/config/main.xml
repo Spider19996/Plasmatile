@@ -35,6 +35,7 @@
     <entry name="claudeLoginHint" type="Bool"><default>true</default></entry>
     <entry name="customTiles" type="StringList"><default></default></entry>
     <entry name="customIcons" type="StringList"><default></default></entry>
+    <entry name="knownTray" type="StringList"><default></default></entry>
     <entry name="toggleAt" type="Int"><default>-1</default></entry>
     <entry name="sessionButtons" type="StringList"><default></default></entry>
     <entry name="clockAlign" type="Int"><default>1</default></entry>

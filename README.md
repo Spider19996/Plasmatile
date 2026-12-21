@@ -16,6 +16,8 @@ The user interface follows the system language: English by default, German inclu
 - Timer tile: freely set, shows the remaining time, ends with a notification that stays until acknowledged, ringing can be switched off
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
 - Tray icons of your applications, including their context menus
+- Tray programs seen once stay in the arrangement (visible in the options while they are not running, removable with *Forget*)
+- Network, Bluetooth and quota popups are only as high as their list needs
 - Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count)
 - Microphone and camera icons are tinted while in use; a left click mutes the microphone (red while muted), hovering lists the recording programs
 - Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 %, each value on its own (can be switched off). Values are current every minute if the Claude CLI is installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login`); without it they come from the app, which renews them every 15 minutes

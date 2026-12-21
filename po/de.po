@@ -468,3 +468,6 @@ msgstr "Die angezeigte Nutzung kann bis zu 15 Minuten alt sein. Für aktuelle We
 
 msgid "Notify if the CLI is not signed in"
 msgstr "Melden, wenn die CLI nicht angemeldet ist"
+
+msgid "Forget (program is not running)"
+msgstr "Vergessen (Programm läuft nicht)"
