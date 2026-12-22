@@ -8,5 +8,6 @@ TrayModule {
     popup: "applets/devicenotifier/DevicePopup.qml"
     readonly property var filter: DeviceFilterControl { filterType: DeviceFilterControl.Removable }
     icon: (filter.lastUdi !== "" && filter.lastIcon !== "kdeconnect" ? filter.lastIcon : "device-notifier") + "-symbolic"
+    canAuto: true
     status: filter.deviceCount > 0 ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 }

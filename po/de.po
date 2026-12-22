@@ -533,3 +533,154 @@ msgstr "Trennen: %1"
 
 msgid "New icons appear to the right of the marker"
 msgstr "Neue Symbole erscheinen rechts vom Marker"
+
+msgid "Own tile: %1"
+msgstr "Eigene Kachel: %1"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Open calendar"
+msgstr "Kalender öffnen"
+
+msgid "Open timer"
+msgstr "Timer öffnen"
+
+msgid "Open notifications"
+msgstr "Benachrichtigungen öffnen"
+
+msgid "Open clipboard"
+msgstr "Zwischenablage öffnen"
+
+msgid "Open media player"
+msgstr "Medienwiedergabe öffnen"
+
+msgid "Open networks"
+msgstr "Netzwerke öffnen"
+
+msgid "Open Bluetooth"
+msgstr "Bluetooth öffnen"
+
+msgid "Open devices"
+msgstr "Geräte öffnen"
+
+msgid "Open power options"
+msgstr "Energieoptionen öffnen"
+
+msgid "Minimize/restore windows"
+msgstr "Fenster minimieren/wiederherstellen"
+
+msgid "Window overview"
+msgstr "Fensterübersicht"
+
+msgid "Show all windows"
+msgstr "Alle Fenster zeigen"
+
+msgid "Virtual desktop grid"
+msgstr "Raster der virtuellen Arbeitsflächen"
+
+msgid "Application launcher"
+msgstr "Anwendungsstarter"
+
+msgid "Search (KRunner)"
+msgstr "Suche (KRunner)"
+
+msgid "Screenshot of a region"
+msgstr "Bildschirmfoto eines Bereichs"
+
+msgid "Screenshot of the whole screen"
+msgstr "Bildschirmfoto vom ganzen Bildschirm"
+
+msgid "Copy date and time"
+msgstr "Datum und Uhrzeit kopieren"
+
+msgid "Toggle do not disturb"
+msgstr "„Nicht stören“ umschalten"
+
+msgid "Mute/unmute sound"
+msgstr "Ton stumm/an"
+
+msgid "Mute/unmute microphone"
+msgstr "Mikrofon stumm/an"
+
+msgid "Play/pause media"
+msgstr "Wiedergabe/Pause"
+
+msgid "Toggle night light"
+msgstr "Nachtlicht umschalten"
+
+msgid "Toggle Wi-Fi"
+msgstr "WLAN umschalten"
+
+msgid "Toggle Bluetooth"
+msgstr "Bluetooth umschalten"
+
+msgid "Toggle keep awake"
+msgstr "„Wach halten“ umschalten"
+
+msgid "Next power profile"
+msgstr "Nächstes Energieprofil"
+
+msgid "Lock screen"
+msgstr "Bildschirm sperren"
+
+msgid "Turn off screen"
+msgstr "Bildschirm ausschalten"
+
+msgid "Left click"
+msgstr "Linksklick"
+
+msgid "Press and hold"
+msgstr "Gedrückt halten"
+
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "The clock turns into the countdown while a timer is running"
+msgstr "Uhr wird zum Countdown, solange ein Timer läuft"
+
+msgid "Hold time"
+msgstr "Haltedauer"
+
+msgid "%1 ms"
+msgstr "%1 ms"
+
+msgctxt "headset without battery value"
+msgid "OFF"
+msgstr "AUS"
+
+msgid "Show the number of updates"
+msgstr "Anzahl der Updates anzeigen"
+
+msgid "Show unread messages"
+msgstr "Ungelesene Nachrichten anzeigen"
+
+msgid "Show the headset battery"
+msgstr "Akkustand des Headsets anzeigen"
+
+msgid "Show the phone battery"
+msgstr "Akkustand des Handys anzeigen"
+
+msgid "Show download progress and updates"
+msgstr "Download-Fortschritt und Updates anzeigen"
+
+msgid "Show 0 when there is nothing"
+msgstr "Auch 0 anzeigen"
+
+msgid "Alternately below and above"
+msgstr "Abwechselnd unter und über dem Icon"
+
+msgid "Numbers"
+msgstr "Zahlen"
+
+msgid "Below the icons"
+msgstr "Unter den Icons"
+
+msgid "On the icons"
+msgstr "Im Icon"
+
+msgid "Above the icons"
+msgstr "Über den Icons"

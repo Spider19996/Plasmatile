@@ -16,6 +16,8 @@ TrayModule {
     readonly property var screen: ScreenBrightnessControl { isSilent: true }
     readonly property var keyboard: KeyboardBrightnessControl { isSilent: true }
     icon: (!nl.enabled ? "brightness-high" : !nl.running ? "redshift-status-off" : nl.currentTemperature != 6500 ? (nl.daylight ? "redshift-status-day" : "redshift-status-on") : "brightness-high") + "-symbolic"
+    // only without any brightness control does it depend on the night light
+    canAuto: !screen.isBrightnessAvailable && !keyboard.isBrightnessAvailable
     status: screen.isBrightnessAvailable || keyboard.isBrightnessAvailable || (nl.running && nl.currentTemperature != 6500)
             ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     function wheel(delta) {

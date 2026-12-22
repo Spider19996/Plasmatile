@@ -8,6 +8,7 @@ TrayModule {
     popup: "applets/diskquota/DiskQuotaPopup.qml"
     readonly property var dq: DiskQuota {}
     icon: dq.iconName
+    canAuto: true
     status: dq.status === DiskQuota.NeedsAttentionStatus ? PlasmaCore.Types.NeedsAttentionStatus
           : dq.status === DiskQuota.ActiveStatus ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 }

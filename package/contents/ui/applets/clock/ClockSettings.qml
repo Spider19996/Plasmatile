@@ -45,6 +45,8 @@ ColumnLayout {
         PlasmaComponents.CheckBox { text: i18n("Week numbers"); checked: Plasmoid.configuration.clockWeekNumbers; onToggled: Plasmoid.configuration.clockWeekNumbers = checked }
     }
 
+    ClockClicks { Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.largeSpacing; Layout.rightMargin: Kirigami.Units.largeSpacing }
+
     // Events: Plasma calendar plugins (holidays, moon phases, ...)
     PlasmaCalendar.EventPluginsManager {
         id: plugins

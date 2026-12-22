@@ -7,8 +7,14 @@ import QtQuick
 QtObject {
     id: shared
     readonly property var keys: ["order", "iconsHidden", "barHidden", "hiddenSections", "hiddenTiles", "mediaShowArt", "sectionBeside",
-        "autoItems", "scaleIcons", "hiddenAudioDevices", "audioOrder", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "percentBelow", "comboIds", "newBefore", "newAfter", "newRight", "toggleHidden", "customIcons", "customTiles", "timerSeconds", "timerSound", "kdeBattery", "clockAnalog", "clockAlign", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "orangeList", "showClaudeUsage", "claudeLoginHint", "tileList", "sectionList"]
+        "autoItems", "autoCapable", "scaleIcons", "hiddenAudioDevices", "audioOrder", "iconSize", "iconRows", "iconLabels", "mirrorTop", "monoIcons", "monoOff", "sessionButtons", "sessionOrder", "sessionHidden", "sessionView", "sessionTileLeft", "sessionTileRight", "toggleAt", "percentBelow", "percentSide", "comboIds", "newBefore", "newAfter", "newRight", "toggleHidden", "customIcons", "customTiles", "timerSeconds", "timerSound", "kdeBattery", "badgeOff", "zeroOn", "clockAnalog", "clockAlign", "clockClick", "clockHold", "dateClick", "dateHold", "clockTimer", "clockHoldTime", "clockShowDate", "clockSeconds", "clockWeekNumbers", "clockPlugins", "clockTimeZones", "invertList", "orangeList", "showClaudeUsage", "claudeLoginHint", "tileList", "sectionList"]
     property var members: []
+    // Timers running on any panel: the clocks of all panels show them
+    property var timers: []
+    function setTimer(timer, on) {
+        const l = timers.filter(t => t && t !== timer)
+        timers = on ? l.concat([timer]) : l
+    }
     property bool loginHinted: false   // Claude sign-in notification: once per session, not per panel
 
     // While copying, the targets report every change back: without a guard they would

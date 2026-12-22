@@ -13,7 +13,7 @@ Item {
     property bool expanded: true
     readonly property bool sideColumn: !!view.item && (view.item.showAgenda || view.item.showClocks)
     readonly property real popupWidth: Kirigami.Units.gridUnit * (sideColumn && !settings ? 45 : 25)
-    readonly property real popupHeight: Kirigami.Units.gridUnit * 27
+    readonly property real popupHeight: Kirigami.Units.gridUnit * (settings ? 34 : 27)
     implicitHeight: popupHeight
 
     readonly property var currentTime: currentClock.dateTime

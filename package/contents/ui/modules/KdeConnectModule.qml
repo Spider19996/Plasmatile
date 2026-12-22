@@ -18,6 +18,7 @@ TrayModule {
     readonly property bool charging: !!shown && shown.charging
     tip: found.filter(d => d.charge >= 0).map(d => d.name + ": " + d.charge + " %").join("\n")
     // hidden without KDE Connect, "passive" while no device is reachable
+    canAuto: true
     status: devices.status === Loader.Error ? PlasmaCore.Types.HiddenStatus
           : devices.item && devices.item.count > 0 ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 }

@@ -18,6 +18,7 @@ import org.kde.plasma.private.systemtray as SystemTray
 import "modules"
 import "sections"
 import "applets/notifications/global" as NotifGlobals
+import "applets/clock"
 import "shared"
 
 Item {
@@ -151,10 +152,27 @@ Item {
         if (popupOpen) claudeUsage.read()
     }
     // Icons actually visible in the panel (for the arrow position)
-    // The open button can be hidden while the clock (left click = popup) is in the panel; while unlocked it sits in the "Hidden" zone
-    readonly property bool openBtnOff: Plasmoid.configuration.toggleHidden
+    // The open button can be hidden while the clock is in the panel and one of its clicks opens the popup;
+    // while unlocked it sits in the "Hidden" zone
+    readonly property bool clockOpensPopup: {
+        const c = Plasmoid.configuration
+        return c.clockClick === "popup" || c.clockHold === "popup"
+            || (!c.clockAnalog && c.clockShowDate && thickness >= 30 && (c.dateClick === "popup" || c.dateHold === "popup"))
+    }
+    readonly property bool openBtnOff: Plasmoid.configuration.toggleHidden && clockOpensPopup
         && !!appletById("org.kde.plasma.digitalclock") && shownLoc("org.kde.plasma.digitalclock") === "bar"
     onOpenBtnOffChanged: entriesTimer.restart()
+    readonly property ClockActions clockActions: ClockActions { shell: root }
+    // kind: "Click" or "Hold"
+    function clockAction(face, item, mouse, kind) {
+        return Plasmoid.configuration[(face ? face.partAt(item, mouse.x, mouse.y) : "clock") + kind]
+    }
+    // Running timer: the own one, otherwise one of another panel
+    readonly property var activeTimer: SharedSettings.timers.find(t => appletList.indexOf(t) >= 0) || SharedSettings.timers[0] || null
+    // The clock shows it instead of the time; the timer icon is not needed next to it then
+    readonly property var clockTimer: Plasmoid.configuration.clockTimer && !!appletById("org.kde.plasma.digitalclock")
+        && shownLoc("org.kde.plasma.digitalclock") === "bar" ? activeTimer : null
+    onClockTimerChanged: entriesTimer.restart()
     // Microphone and camera share one half-wide icon (microphone above, camera below) while both are in the panel zone
     readonly property string micId: "plasmatile.microphone"
     readonly property string camId: "org.kde.plasma.cameraindicator"
@@ -188,7 +206,7 @@ Item {
     }
     readonly property var shownIds: barIds.filter(id => { if (comboMembers.indexOf(id) >= 0 && id !== comboHost()) return false; const a = appletById(id); return (id === toggleId && !openBtnOff) || (id !== toggleId && a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
-    function isWide(id) { return (id === "org.kde.plasma.digitalclock" && !Plasmoid.configuration.clockAnalog)
+    function isWide(id) { return (id === "org.kde.plasma.digitalclock" && (!Plasmoid.configuration.clockAnalog || !!clockTimer))
         || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) }
     readonly property var tailIds: shownIds.slice(shownIds.reduce((last, id, i) => isWide(id) ? i : last, -1) + 1)
     function rebuildEntries() {
@@ -205,7 +223,7 @@ Item {
         }
         const known = order.map(id => all.find(e => e.id === id)).filter(e => e)
         entries = known.concat(all.filter(e => order.indexOf(e.id) < 0))
-        barIds = fullBar().filter(x => x === toggleId ? Plasmoid.configuration.toggleAt >= 0 && !openBtnOff : shownLoc(x) === "bar")
+        barIds = fullBar().filter(x => x === toggleId ? Plasmoid.configuration.toggleAt >= 0 && !openBtnOff : shownLoc(x) === "bar" && !(clockTimer && x === "plasmatile.timer"))
     }
     // All icons of the panel zone (also those that only appear when needed) with the open button at its place.
     // toggleAt counts in this complete list, so the position stays unambiguous.
@@ -239,6 +257,16 @@ Item {
             o => root.installable = o === "" ? -1 : parseInt(o))
     }
     onOtterStateChanged: countUpdates()
+    // Under the icons: Otter's own number (title of its tray icon, "3 updates available"), a tick when there is nothing
+    readonly property string otterCount: { const s = sniMap["otter-pkg"], m = s ? /\d+/.exec(s.title) : null; return !m ? "" : installable === 0 || m[0] === "0" ? "\u2713" : m[0] }
+    // Vesktop: unread mentions and messages
+    function isVesktop(id) { return String(id).startsWith("vesktop") }
+    Loader { id: vesktop; source: "shared/LauncherCount.qml"; onLoaded: item.url = "applications:dev.vencord.Vesktop.desktop" }
+    // Steam: download progress, otherwise pending updates (sent by the Millennium plugin in steam-plugin/)
+    Loader { id: steam; source: "shared/LauncherCount.qml"; onLoaded: item.url = "applications:steam.desktop" }
+    // each of these numbers can be switched off in the settings of its icon
+    function zero(id) { return Plasmoid.configuration.zeroOn.indexOf(id) >= 0 ? "0" : "" }   // "0" instead of nothing
+    function badgeOn(id) { return Plasmoid.configuration.badgeOff.indexOf(id) < 0 }
     onBackendChanged: countUpdates()
     Timer { interval: 600000; repeat: true; running: root.otterState !== ""; onTriggered: root.countUpdates() }
     // Is there anything to see right now? Programs report it via status; some (Pikman) stay
@@ -250,6 +278,18 @@ Item {
         const s = sniMap[id]
         if (!s || s.status === PlasmaCore.Types.NeedsAttentionStatus || s.status === "NeedsAttention") return true
         return s.status !== PlasmaCore.Types.PassiveStatus && s.status !== "Passive" && !/update-none|no-?updates?/i.test(s.iconName || "")
+    }
+    // Offer the option only where it does something. Programs cannot be asked: remember those
+    // that have been without need at least once
+    function canAuto(id) {
+        const a = appletById(id)
+        return a ? a.canAuto : isAuto(id) || Plasmoid.configuration.autoCapable.indexOf(id) >= 0
+    }
+    readonly property string idleApps: Object.keys(sniMap).filter(k => k && !relevant(k)).join("\n")
+    onIdleAppsChanged: {
+        const known = Array.from(Plasmoid.configuration.autoCapable)
+        const added = idleApps.split("\n").filter(k => k && known.indexOf(k) < 0)
+        if (added.length) Plasmoid.configuration.autoCapable = known.concat(added)
     }
     // Where the icon currently is: without need it moves to the popup
     function shownLoc(id) {
@@ -549,18 +589,25 @@ Item {
         backend: root.backend
         sni: { if (!Plasmoid.configuration.showClaudeUsage) return null; const k = Object.keys(root.sniMap).find(k => root.isClaude(k)); return k ? root.sniMap[k] : null }
     }
-    // Logitech headset program (g733-tray): its menu starts with "G733: 58 % (...)": that number goes on the icon
+    // Logitech headset program (g733-tray): its menu starts with "G733: 58 % (...)": that number goes on the icon.
+    // Without a number there ("powered off", ...) the headset has no battery value right now
     function isHeadset(id) { return String(id).startsWith("g733-tray") }
     property int headsetCharge: -1
+    property bool headsetSilent: false
     function readHeadset() {
         const k = Object.keys(sniMap).find(k => isHeadset(k))
-        if (!k || !backend) { headsetCharge = -1; return }
+        if (!k || !backend) { headsetCharge = -1; headsetSilent = false; return }
         backend.fetchMenu(sniMap[k].source, items => {
-            let c = -1
-            for (const i of (items || [])) { const m = /(\d{1,3})\s*%/.exec(i.label || ""); if (m) { c = Math.min(100, parseInt(m[1])); break } }
-            headsetCharge = c
+            const line = (items || []).find(i => /^G\d+:/.test(i.label || ""))
+            const m = line ? /(\d{1,3})\s*%/.exec(line.label) : null
+            headsetCharge = m ? Math.min(100, parseInt(m[1])) : -1
+            headsetSilent = !!line && !m
         })
     }
+    // the program changes its icon when the headset goes on or off: read right away
+    readonly property string headsetState: { const k = Object.keys(sniMap).find(k => isHeadset(k)); return k ? sniMap[k].title + sniMap[k].iconName + sniMap[k].icon : "" }
+    onHeadsetStateChanged: headsetRead.restart()
+    Timer { id: headsetRead; interval: 500; onTriggered: root.readHeadset() }
     Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.readHeadset() }
     function isClaude(id) { return String(id).startsWith("Claude_status_icon") }
     SystemTray.StatusNotifierModel { id: trayModel }
@@ -698,6 +745,7 @@ Item {
                 delegate: Item {
                     id: slot
                     required property string modelData
+                    required property int index
                     readonly property var applet: root.appletById(modelData)
                     readonly property var sni: root.sniMap[modelData]
                     readonly property bool isToggle: modelData === root.toggleId
@@ -718,7 +766,15 @@ Item {
                     readonly property bool wide: !!faceItem && faceItem.wide    // takes all rows
                     // numbers below the icons: all icons (except the clock and other faces) are smaller and leave room for them
                     readonly property bool below: Plasmoid.configuration.percentBelow && !faceItem && !comboHost   // the combined icon has no number: it uses the full height
-                    Item { id: iconArea; anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: slot.below ? Math.round(row.cell * 0.02) : 0 }
+                    // numbers outside the icon: below, above, or in turns (percentSide)
+                    readonly property bool above: {
+                        const side = Plasmoid.configuration.percentSide
+                        if (!below || side !== "alternate") return below && side === "above"
+                        let n = 0
+                        for (let i = 0; i < Math.min(index, barRep.count); i++) { const o = barRep.itemAt(i); if (o && o.shown && o.below) n++ }
+                        return n % 2 === 1
+                    }
+                    Item { id: iconArea; anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: slot.below ? Math.round(row.cell * (slot.above ? 0.36 : 0.02)) : 0 }
                         height: slot.below ? Math.round(row.cell * 0.64) : parent.height }
                     Layout.rowSpan: !root.vertical && (wide || tall) ? row.rowCount : 1
                     Layout.columnSpan: root.vertical && wide ? row.rowCount : 1
@@ -728,13 +784,19 @@ Item {
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
                     // KDE Connect: battery of the phone, shown the same way
-                    readonly property int charge: applet && applet.battery !== undefined ? applet.battery : root.isHeadset(modelData) ? root.headsetCharge : -1
-                    readonly property string badge: applet && applet.badge ? applet.badge : ""
+                    readonly property int charge: applet && applet.battery !== undefined ? applet.battery : root.isHeadset(modelData) && root.badgeOn(modelData) ? root.headsetCharge : -1
+                    // headset without a battery value: "OFF", but only below the icon, never on top of it
+                    readonly property string badge: applet && applet.badge ? applet.badge
+                        : !below || !root.badgeOn(modelData) ? ""
+                        : modelData === "otter-pkg" ? root.otterCount
+                        : modelData === "steam" ? (steam.item ? steam.item.progress || steam.item.count || root.zero(modelData) : "")
+                        : root.isVesktop(modelData) ? (vesktop.item ? vesktop.item.count || root.zero(modelData) : "")
+                        : root.headsetSilent && root.isHeadset(modelData) ? i18nc("headset without battery value", "OFF") : ""
                     PlasmaComponents.Label {
                         id: usageLabel
                         visible: slot.usage >= 0 || slot.charge >= 0 || slot.badge !== ""
                         width: row.cell; height: slot.below ? Math.round(row.cell * 0.34) : row.cell
-                        y: slot.below ? row.cell - height : 0
+                        y: slot.below && !slot.above ? row.cell - height : 0
                         z: 2
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         textFormat: Text.StyledText
@@ -775,7 +837,7 @@ Item {
                         anchors.fill: parent
                         z: 1    // the face's own buttons lie above the click area
                         Component.onCompleted: if (slot.applet && slot.applet.face) setSource(Qt.resolvedUrl(slot.applet.face),
-                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen) } : {}, { cell: Qt.binding(() => row.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
+                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen), timer: Qt.binding(() => root.clockTimer), pointer: Qt.binding(() => clockHover.hovered ? clockHover.point.position : null) } : {}, { cell: Qt.binding(() => row.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
                     }
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
@@ -821,14 +883,22 @@ Item {
                     }
                     PlasmaCore.ToolTipArea { // Claude: usage, modules: their own text
                         anchors.fill: parent
+                        // it lies on top and takes the hover events: the clock gets the pointer from here
+                        HoverHandler { id: clockHover; enabled: slot.isClock }
                         z: 2
                         readonly property string moduleTip: slot.comboHost ? slot.parts.map(id => { const x = root.appletById(id); return x ? x.title + ": " + (x.tip || (x.status === PlasmaCore.Types.ActiveStatus ? i18n("active") : i18n("not in use"))) : (id === root.shareId ? root.comboTitle([id]) + ": " + (root.sniMap[id] ? i18n("active") : i18n("not in use")) : id) }).join("
 ")
                                                           : slot.applet && slot.applet.tip ? slot.applet.tip : ""
-                        active: moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0
+                        // not while the popup is open: the tooltip would cover it
+                        active: !root.popupOpen && (slot.isClock || moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0)
                         mainText: slot.comboHost ? root.comboTitle(slot.parts) : slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
-                        subText: slot.applet ? moduleTip : root.claudeUsage.lines.join("\n")
-                        onContainsMouseChanged: if (containsMouse && active) root.claudeUsage.read()
+                        subText: slot.isClock && slot.faceItem ? slot.faceItem.tip : slot.applet ? moduleTip : root.claudeUsage.lines.join("\n")
+                        // the clock's tooltip gets out of the way quickly
+                        timeout: slot.isClock ? 1500 : -1
+                        onContainsMouseChanged: {
+                            if (containsMouse && active) root.claudeUsage.read()
+                            else if (!containsMouse && slot.isClock) hideImmediately()
+                        }
                     }
                     // Icons can be dragged to another position directly in the panel at any time
                     DragHandler {
@@ -856,16 +926,17 @@ Item {
                         // Only handle right click for app icons; otherwise it belongs to the widget menu (unlock arrangement)
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet || slot.comboHost ? Qt.RightButton : Qt.NoButton)
                         onWheel: wheel => { if (slot.applet) slot.applet.wheel(wheel.angleDelta.y); else if (slot.sni) backend.sniScroll(slot.sni.source, wheel.angleDelta.y); else wheel.accepted = false }
-                        // Clock with the open button hidden: a click opens the popup, holding opens the calendar
+                        pressAndHoldInterval: slot.isClock ? Plasmoid.configuration.clockHoldTime : Qt.styleHints.mousePressAndHoldInterval
+                        // Clock: time and date have an action each for clicking and for holding (choosable)
                         onPressAndHold: mouse => {
-                            if (mouse.button === Qt.LeftButton && slot.isClock && root.openBtnOff && slot.applet) root.open(slot.applet)
+                            const id = mouse.button === Qt.LeftButton && slot.isClock ? root.clockAction(slot.faceItem, slot, mouse, "Hold") : "none"
+                            if (id !== "none") root.clockActions.run(id)
                             else mouse.accepted = false   // everything else: holding still counts as a click
                         }
                         onClicked: mouse => {
                             if (slot.isToggle) { if (mouse.button === Qt.LeftButton) root.togglePopup(); return }
-                            // Clock: left click = calendar; the popup only when the open button is hidden
-                            if (slot.isClock && root.openBtnOff) {
-                                if (mouse.button === Qt.LeftButton) root.togglePopup()
+                            if (slot.isClock) {
+                                if (mouse.button === Qt.LeftButton) root.clockActions.run(root.clockAction(slot.faceItem, slot, mouse, "Click"))
                                 return
                             }
                             if (slot.comboHost) {   // joint icon: the part under the pointer

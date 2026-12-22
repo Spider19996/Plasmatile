@@ -4,6 +4,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as P5Support
+import "../shared"
 
 TrayModule {
     id: timer
@@ -17,7 +18,11 @@ TrayModule {
     readonly property real end: Number(Plasmoid.configuration.timerEnd) || 0
     property int left: 0        // seconds
     readonly property bool running: end > 0
+    onRunningChanged: SharedSettings.setTimer(timer, running)
+    Component.onCompleted: SharedSettings.setTimer(timer, running)
+    Component.onDestruction: SharedSettings.setTimer(timer, false)
 
+    canAuto: true
     status: running ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     tileOn: running
     tileLabel: running ? clock(left) : title

@@ -13,6 +13,7 @@ TrayModule {
         onRowsRemoved: printerCount = rowCount()
     }
     readonly property var jobs: PrintManager.JobSortFilterModel { sourceModel: PrintManager.JobModel {} }
+    canAuto: true
     status: jobs.activeCount > 0 ? PlasmaCore.Types.ActiveStatus
           : (printerCount > 0 || pm.serverUnavailable) ? PlasmaCore.Types.PassiveStatus : PlasmaCore.Types.HiddenStatus
 }

@@ -65,10 +65,17 @@ Rectangle {
         }
 
         Item { implicitWidth: 1 }
-        PlasmaComponents.CheckBox {
-            text: i18n("Numbers below the icons")
-            checked: Plasmoid.configuration.percentBelow
-            onToggled: Plasmoid.configuration.percentBelow = checked
+        RowLayout {
+            PlasmaComponents.Label { text: i18n("Numbers") }
+            PlasmaComponents.ComboBox {
+                readonly property var ids: ["below", "inside", "above", "alternate"]
+                model: [i18n("Below the icons"), i18n("On the icons"), i18n("Above the icons"), i18n("Alternately below and above")]
+                currentIndex: Plasmoid.configuration.percentBelow ? Math.max(0, ids.indexOf(Plasmoid.configuration.percentSide)) : 1
+                onActivated: i => {
+                    Plasmoid.configuration.percentBelow = ids[i] !== "inside"
+                    if (ids[i] !== "inside") Plasmoid.configuration.percentSide = ids[i]
+                }
+            }
         }
 
         Item { implicitWidth: 1 }

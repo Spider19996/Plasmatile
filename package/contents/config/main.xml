@@ -31,6 +31,12 @@
     <entry name="clockTimeZones" type="StringList"><default></default></entry>
     <!-- new modules whose tile/section form has already been switched off -->
     <entry name="seenModules" type="StringList"><default>m:org.kde.plasma.digitalclock,m:plasmatile.week,m:org.kde.plasma.lock_logout,m:plasmatile.microphone,auto:org.kde.plasma.cameraindicator</default></entry>
+    <!-- icons whose number (updates, unread, headset battery) is switched off -->
+    <entry name="badgeOff" type="StringList"><default></default></entry>
+    <!-- icons (Vesktop, Steam) that show a 0 when there is nothing -->
+    <entry name="zeroOn" type="StringList"><default></default></entry>
+    <!-- where numbers outside the icons sit (percentBelow): below, above or alternate -->
+    <entry name="percentSide" type="String"><default>below</default></entry>
     <entry name="kdeBattery" type="String"><default></default></entry>
     <entry name="timerSeconds" type="Int"><default>300</default></entry>
     <entry name="timerSound" type="Bool"><default>true</default></entry>
@@ -52,6 +58,16 @@
     <entry name="toggleAt" type="Int"><default>-1</default></entry>
     <entry name="sessionButtons" type="StringList"><default></default></entry>
     <entry name="clockAlign" type="Int"><default>1</default></entry>
+    <!-- clicks on the clock: ids from applets/clock/ClockActions.qml -->
+    <entry name="clockClick" type="String"><default>popup</default></entry>
+    <entry name="clockHold" type="String"><default>timer</default></entry>
+    <entry name="dateClick" type="String"><default>calendar</default></entry>
+    <entry name="dateHold" type="String"><default>minimize</default></entry>
+    <!-- how long the clock has to be held, in milliseconds -->
+    <entry name="clockHoldTime" type="Int"><default>400</default></entry>
+    <!-- programs that have been without need at least once -->
+    <entry name="autoCapable" type="StringList"><default></default></entry>
+    <entry name="clockTimer" type="Bool"><default>true</default></entry>
     <entry name="clockPin" type="Bool"><default>false</default></entry>
     <entry name="sessionOrder" type="StringList"><default>switch,lock,suspend,logout,reboot,shutdown</default></entry>
     <entry name="sessionHidden" type="StringList"><default></default></entry>

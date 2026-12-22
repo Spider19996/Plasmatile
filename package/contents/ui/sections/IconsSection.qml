@@ -143,7 +143,7 @@ ColumnLayout {
                             QQC2.ToolTip.text: (cell.modelData.title || cell.modelData.id) + (moduleTip ? "\n" + moduleTip : "")
                             QQC2.ToolTip.visible: (!Plasmoid.configuration.iconLabels || moduleTip !== "") && hovered && !root.dnd.plan && !cellDrag.active
                             Kirigami.Icon { // "only when needed" badge
-                                visible: root.unlocked && zone.modelData.key === "bar" && root.isAuto(cell.modelData.id)
+                                visible: root.unlocked && zone.modelData.key === "bar" && root.isAuto(cell.modelData.id) && root.canAuto(cell.modelData.id)
                                 anchors { top: parent.top; right: parent.right; margins: 2 }
                                 width: Kirigami.Units.iconSizes.small; height: width
                                 source: "chronometer"

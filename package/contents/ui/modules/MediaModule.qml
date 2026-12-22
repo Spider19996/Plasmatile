@@ -9,6 +9,7 @@ TrayModule {
     readonly property int playback: player ? player.playbackStatus : 0
     icon: playback === Mpris.PlaybackStatus.Playing ? "media-playback-playing-symbolic"
         : playback === Mpris.PlaybackStatus.Paused ? "media-playback-paused-symbolic" : "media-playback-stopped-symbolic"
+    canAuto: true
     status: playback > Mpris.PlaybackStatus.Stopped ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     readonly property var model: Mpris.Mpris2Model {}
     function middle() { if (!player) return; if (playback === Mpris.PlaybackStatus.Playing) player.Pause(); else player.Play() }

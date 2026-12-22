@@ -11,6 +11,7 @@ TrayModule {
     readonly property var prof: PowerProfilesControl {}
     // on devices with a battery this icon also shows the battery
     icon: (batt.hasBatteries ? "battery-full" : "speedometer") + "-symbolic"
+    canAuto: true
     status: (!prof.isInDefaultPowerProfile
              || (batt.hasCumulative && (batt.state === BatteryControlModel.Discharging || batt.state === BatteryControlModel.Charging)))
             ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus

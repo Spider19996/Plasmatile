@@ -27,6 +27,7 @@ TrayModule {
     }
     icon: inUse ? "camera-on-symbolic" : !mon.detectionAvailable ? "network-disconnect-symbolic"
         : mon.idleCount > 0 ? "camera-ready-symbolic" : "camera-off-symbolic"
+    canAuto: true
     status: inUse ? PlasmaCore.Types.ActiveStatus : present || mon.idleCount > 0 ? PlasmaCore.Types.PassiveStatus : PlasmaCore.Types.HiddenStatus
     tint: inUse ? "positive" : ""
 }

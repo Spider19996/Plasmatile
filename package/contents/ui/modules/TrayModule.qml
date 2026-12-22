@@ -9,6 +9,7 @@ QtObject {
     property string title
     property string icon: ""
     property int status: PlasmaCore.Types.ActiveStatus
+    property bool canAuto: false       // status turns passive at times: "only when needed" has an effect
     property string popup: ""          // relative to ui/
     property string view: ""           // like popup, but never an own section
     property bool opensView: false     // a click shows "view" instead of calling activate()

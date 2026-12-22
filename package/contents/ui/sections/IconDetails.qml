@@ -65,6 +65,12 @@ Rectangle {
             visible: active
             source: active ? "../applets/session/SessionSettings.qml" : ""
         }
+        Loader {
+            Layout.fillWidth: true
+            active: panel.visible && !!panel.entry && panel.entry.id === "org.kde.plasma.digitalclock"
+            visible: active
+            source: active ? "../applets/clock/ClockClicks.qml" : ""
+        }
         KIconThemes.IconDialog {
             id: dialog
             property string target
@@ -72,7 +78,7 @@ Rectangle {
             onVisibleChanged: if (!visible) panel.root.choosingIcon = false
         }
         PlasmaComponents.CheckBox {
-            visible: panel.inBar
+            visible: panel.inBar && !!panel.entry && panel.root.canAuto(panel.entry.id)
             text: i18n("In the panel only when needed")
             checked: !!panel.entry && Plasmoid.configuration.autoItems.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleAuto(panel.entry.id)
@@ -102,14 +108,37 @@ Rectangle {
             checked: Plasmoid.configuration.claudeLoginHint
             onToggled: Plasmoid.configuration.claudeLoginHint = checked
         }
+        PlasmaComponents.CheckBox {
+            readonly property string what: !panel.entry ? "" : panel.entry.id === "otter-pkg" ? i18n("Show the number of updates")
+                : panel.entry.id === "steam" ? i18n("Show download progress and updates")
+                : panel.root.isVesktop(panel.entry.id) ? i18n("Show unread messages")
+                : panel.root.isHeadset(panel.entry.id) ? i18n("Show the headset battery") : ""
+            visible: what !== ""
+            text: what
+            checked: !!panel.entry && panel.root.badgeOn(panel.entry.id)
+            onToggled: panel.root.toggleOff("badgeOff", panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            visible: !!panel.entry && (panel.entry.id === "steam" || panel.root.isVesktop(panel.entry.id))
+            enabled: !!panel.entry && panel.root.badgeOn(panel.entry.id)
+            text: i18n("Show 0 when there is nothing")
+            checked: !!panel.entry && Plasmoid.configuration.zeroOn.indexOf(panel.entry.id) >= 0
+            onToggled: panel.root.toggleOff("zeroOn", panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            visible: !!panel.entry && panel.entry.id === "org.kde.kdeconnect"
+            text: i18n("Show the phone battery")
+            checked: Plasmoid.configuration.kdeBattery !== "off"
+            onToggled: Plasmoid.configuration.kdeBattery = checked ? "" : "off"
+        }
         RowLayout {
             id: batteryChoice
-            visible: !!panel.entry && panel.entry.id === "org.kde.kdeconnect"
+            visible: !!panel.entry && panel.entry.id === "org.kde.kdeconnect" && Plasmoid.configuration.kdeBattery !== "off"
             readonly property var devices: visible && panel.entry.applet ? panel.entry.applet.found : []
-            readonly property var ids: [""].concat(devices.map(d => d.id), ["off"])
+            readonly property var ids: [""].concat(devices.map(d => d.id))
             PlasmaComponents.Label { text: i18n("Battery on the icon") }
             PlasmaComponents.ComboBox {
-                model: [i18n("Automatic")].concat(batteryChoice.devices.map(d => d.name), [i18n("Off")])
+                model: [i18n("Automatic")].concat(batteryChoice.devices.map(d => d.name))
                 currentIndex: Math.max(0, batteryChoice.ids.indexOf(Plasmoid.configuration.kdeBattery))
                 onActivated: i => Plasmoid.configuration.kdeBattery = batteryChoice.ids[i]
             }

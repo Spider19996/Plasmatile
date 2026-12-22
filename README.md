@@ -14,21 +14,26 @@ The user interface follows the system language: English by default, German inclu
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
 - Audio devices can be hidden and sorted: unlock the arrangement, open the volume section with its settings button, then use the arrows next to each device
 - The clock lights up in the accent colour and pulses once while the popup is open
-- Clock in the panel: left click opens the calendar (when the open button is hidden: left click opens the popup instead, press and hold opens the calendar), right click is the normal widget menu
-- The open button can be hidden while the clock is in the panel: unlock the arrangement and drag it to *Hidden* (or *In the popup*); drag it back into *In the panel* to get it again
+- Clock in the panel: time and date light up under the pointer and have their own actions for *left click* and *press and hold*. Default: click on the time = popup, click on the date = calendar, hold the time = timer, hold the date = minimize/restore windows. Over 30 other actions (notifications, overview, screenshot, mute, lock, own tiles, …) can be chosen in the calendar settings, or unlocked: select the clock. How long you have to hold is adjustable there too (default 0.4 s). Right click is the normal widget menu
+- While a timer is running the clock turns into the countdown on all panels, with the time below (can be switched off in the same place)
+- The open button can be hidden while the clock is in the panel and one of its actions opens the popup: unlock the arrangement and drag it to *Hidden* (or *In the popup*); drag it back into *In the panel* to get it again
 - Unlocked, the *New icons* marker (+) in the panel zone can be dragged: programs that were never seen before appear in the panel next to it. Tap the marker to choose whether they appear to its left (default) or right (at the end if there is no neighbour)
 - The Claude icon can be coloured in Claude orange (unlocked: select the icon → *Claude orange*)
 - Own tiles that run a command (unlock the arrangement → *Edit own tiles*); per tile: output (none, terminal, popup, notification), run as root, success mark, repeat every 10 s to 1 h with the last line on the tile
 - Timer tile: freely set, shows the remaining time, ends with a notification that stays until acknowledged, ringing can be switched off
-- Options → *Numbers below the icons*: battery and Claude usage (shown as 31/81 %) sit under the icons, which become smaller for it
+- Options → *Numbers* (below, on, above the icons, or alternately below and above): battery and Claude usage (shown as 31/81 %) get their own room outside the icons (except with *on*), which become smaller for it
 - Screen sharing in the joint icon is always there: white while nothing is shared, red during a share
 - Microphone, camera and screen sharing can be joined into one icon by dragging them onto each other in the icon zones (unlocked); to separate a part again select the joint icon and use *Separate: …*
-- Logitech headset (g733-tray): the battery level from its menu is shown on the icon
+- Logitech headset (g733-tray): the battery level from its menu is shown on the icon. Without a value (headset off) "OFF" is written below the icon, if numbers are shown below the icons
+- Otter Packages: with numbers below the icons, the number of available updates is written below its icon, a tick if there are none (taken from the tray icon, no extra check)
+- Vesktop: with numbers below the icons, unread mentions and messages are written below its icon (needs a Plasma taskbar; no polling)
+- Steam: download progress in percent, otherwise the number of pending updates, below its icon. Needs [Millennium](https://steambrew.app) and the plugin in `steam-plugin/`: link it with `ln -s "$PWD/steam-plugin" ~/.local/share/millennium/plugins/plasmatile-downloads`, enable it in Steam under Millennium → Plugins and restart Steam
+- The numbers of Otter, Vesktop, Steam, headset and phone can each be switched off in the settings of the icon. Vesktop and Steam can optionally show a 0 when there is nothing (off by default)
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
 - Tray icons of your applications, including their context menus
 - Tray programs seen once stay in the arrangement (visible in the options while they are not running, removable with *Forget*)
 - Network, Bluetooth and quota popups are only as high as their list needs
-- Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count)
+- Icons marked "only when needed" leave the panel while there is nothing to see (for Otter Packages, updates that apt holds back do not count). The option is only offered where it does something: for modules that can be idle, and for programs that have been idle at least once
 - Microphone and camera icons are tinted while in use; a left click mutes the microphone (red while muted), hovering lists the recording programs
 - Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 %, each value on its own (can be switched off). Values are current every minute if the Claude CLI is installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login`); without it they come from the app, which renews them every 15 minutes
 - Optional monochrome icons, several icon rows, horizontal and vertical panels

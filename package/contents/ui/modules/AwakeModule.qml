@@ -8,5 +8,6 @@ TrayModule {
     popup: ""   // Details like the tile
     readonly property var inh: InhibitionControl {}
     icon: "system-suspend-inhibited-symbolic"
+    canAuto: true
     status: inh.isManuallyInhibited ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 }

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/src/sys/plugin-schema.json",
+  "name": "plasmatile-downloads",
+  "common_name": "Plasmatile Downloads",
+  "description": "Reports download progress and pending updates to the Plasma panel (Linux)",
+  "version": "1.0.0",
+  "useBackend": true,
+  "backendType": "lua"
+}

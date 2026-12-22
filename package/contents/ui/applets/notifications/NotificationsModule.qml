@@ -15,6 +15,7 @@ TrayModule {
     readonly property bool inhibited: NotifGlobals.Globals.inhibited || !NotificationManager.Server.valid
     readonly property int unread: Math.min(99, history.unreadNotificationsCount)
     icon: (inhibited ? "notifications-disabled" : unread > 0 ? "notification-active" : "notification-inactive") + "-symbolic"
+    canAuto: true
     status: (history.activeJobsCount > 0 || history.unreadNotificationsCount > 0 || history.dismissedResidentNotificationsCount > 0 || NotifGlobals.Globals.inhibited)
             ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     readonly property var clearConn: Connections {
