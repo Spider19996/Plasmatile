@@ -68,7 +68,6 @@ systemctl --user restart plasma-plasmashell.service
 ## Development
 
 ```bash
-./dev.sh              # hot reload in the running panel
 tools/nested-test.sh  # isolated virtual Plasma session with a screenshot
 ```
 

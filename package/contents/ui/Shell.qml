@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Plasmatile: the user interface (loaded by main.qml, which makes hot reload possible).
+// Plasmatile: the user interface (loaded by main.qml).
 // Like the original system tray it is a "containment" that can hold Plasma applets
 // (volume, network, battery, Bluetooth, notifications, clipboard, ...)
 // so their functionality is preserved. On top of that sits
@@ -23,7 +23,6 @@ import "shared"
 Item {
     id: root
     readonly property Item self: root
-    property var host   // the real ContainmentItem
     // On vertical panels the width is given ("thickness") and the icons grow downwards
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property real thickness: vertical ? width : height
@@ -541,10 +540,9 @@ Item {
         function onKnownTrayChanged() { entriesTimer.restart() }
     }
 
-    // Load the backend with a version stamp so hot reload renews Backend.qml too
     Loader {
         id: backendLoader
-        source: Qt.resolvedUrl("Backend.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "")
+        source: Qt.resolvedUrl("Backend.qml")
     }
     readonly property var backend: backendLoader.item
     readonly property ClaudeUsage claudeUsage: ClaudeUsage {
@@ -1002,7 +1000,7 @@ Item {
                 Loader {
                     Layout.fillWidth: true
                     active: root.detail !== "" && root.detail !== "none"
-                    source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "")
+                    source: Qt.resolvedUrl("applets/power/PowerSection.qml")
                     onLoaded: item.mode = Qt.binding(() => root.detail)
                 }
                 Item { Layout.fillHeight: true }
@@ -1259,7 +1257,7 @@ Item {
     // Brightness & colour: code from KDE's brightness applet (applets/brightness)
     Component {
         id: compBrightness
-        Loader { source: Qt.resolvedUrl("applets/brightness/BrightnessSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : "") }
+        Loader { source: Qt.resolvedUrl("applets/brightness/BrightnessSection.qml") }
     }
 
     // Volume: code from KDE's volume applet (applets/volume), connected to PulseAudio directly
@@ -1272,11 +1270,11 @@ Item {
     // Power profile / keep awake as own section (code from KDE's battery applet, see power/)
     Component {
         id: compProfile
-        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : ""); onLoaded: item.mode = "profile" }
+        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml"); onLoaded: item.mode = "profile" }
     }
     Component {
         id: compAwake
-        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml") + (root.host && root.host.stamp ? "?v=" + root.host.stamp : ""); onLoaded: item.mode = "inhibit" }
+        Loader { source: Qt.resolvedUrl("applets/power/PowerSection.qml"); onLoaded: item.mode = "inhibit" }
     }
 
     // Icons: locked = only those in the popup; unlocked = three zones (panel / popup / hidden), drag icons between them
