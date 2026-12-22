@@ -68,7 +68,12 @@ jobs:
           file=plasmatile-${{ steps.version.outputs.version }}-plasma$plasma-x86_64.plasmoid
           cp -r LICENSE LICENSES package/
           (cd package && zip -qr "../$file" .)
+          # the Millennium plugin for Steam as its own archive: unpacks to one folder for millennium/plugins
+          plugin=plasmatile-downloads-${{ steps.version.outputs.version }}-millennium.zip
+          mkdir -p dist && cp -r steam-plugin dist/plasmatile-downloads && cp LICENSE dist/plasmatile-downloads/
+          (cd dist && zip -qr "../$plugin" plasmatile-downloads)
           echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "plugin=$plugin" >> "$GITHUB_OUTPUT"
           echo "qt=$qt" >> "$GITHUB_OUTPUT"
           echo "plasma=$plasma" >> "$GITHUB_OUTPUT"
 
@@ -77,7 +82,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plasmoid
-          path: ${{ steps.build.outputs.file }}
+          path: |
+            ${{ steps.build.outputs.file }}
+            ${{ steps.build.outputs.plugin }}
 
       - name: Publish the release
         if: steps.version.outputs.exists != 'true' && (github.event_name == 'push' || inputs.publish)
@@ -85,8 +92,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.version.outputs.version }}
           FILE: ${{ steps.build.outputs.file }}
+          PLUGIN: ${{ steps.build.outputs.plugin }}
           QT: ${{ steps.build.outputs.qt }}
           PLASMA: ${{ steps.build.outputs.plasma }}
         run: |
           printf '**Requirements:** KDE Plasma %s, Qt %s, x86_64. Built against PikaOS; other systems may need to build from source.\n\n**Install or update** (`-u` instead of `-i` to update):\n\n```bash\nkpackagetool6 -t Plasma/Applet -i %s\n```\n' "$PLASMA" "$QT" "$FILE" > notes.md
-          gh release create "v$V" "$FILE" --target "$GITHUB_SHA" --title "Plasmatile $V" --notes-file notes.md --generate-notes
+          printf '\n**Steam download progress (optional, needs [Millennium](https://steambrew.app)):** unpack %s into `~/.local/share/millennium/plugins/`, enable *Plasmatile Downloads* under Millennium → Plugins and restart Steam.\n' "$PLUGIN" >> notes.md
+          gh release create "v$V" "$FILE" "$PLUGIN" --target "$GITHUB_SHA" --title "Plasmatile $V" --notes-file notes.md --generate-notes

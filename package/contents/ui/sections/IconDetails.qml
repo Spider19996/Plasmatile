@@ -12,6 +12,7 @@ Rectangle {
     required property var root
     property var entry          // { id, title } or undefined
     property bool inBar
+    onEntryChanged: if (entry && entry.id === "steam") root.checkSteamPlugin()
     implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
     radius: Kirigami.Units.largeSpacing
     color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
@@ -115,12 +116,30 @@ Rectangle {
                 : panel.root.isHeadset(panel.entry.id) ? i18n("Show the headset battery") : ""
             visible: what !== ""
             text: what
-            checked: !!panel.entry && panel.root.badgeOn(panel.entry.id)
-            onToggled: panel.root.toggleOff("badgeOff", panel.entry.id)
+            // Steam needs the Millennium plugin: without it the box stays empty and says why
+            readonly property bool lacking: !!panel.entry && panel.entry.id === "steam" && panel.root.steamPlugin !== "ok"
+            checked: !!panel.entry && !lacking && panel.root.badgeOn(panel.entry.id)
+            onToggled: {
+                if (!lacking) return panel.root.toggleOff("badgeOff", panel.entry.id)
+                panel.root.checkSteamPlugin()     // may have been installed just now
+                steamHint.asked = true
+                checked = Qt.binding(() => !!panel.entry && !lacking && panel.root.badgeOn(panel.entry.id))
+            }
+        }
+        PlasmaComponents.Label {
+            id: steamHint
+            property bool asked: false
+            Layout.fillWidth: true
+            visible: asked && !!panel.entry && panel.entry.id === "steam" && panel.root.steamPlugin !== "ok"
+            wrapMode: Text.WordWrap
+            color: Kirigami.Theme.neutralTextColor
+            text: panel.root.steamPlugin === "off"
+                ? i18n("Enable “Plasmatile Downloads” in Steam under Millennium → Plugins, then restart Steam.")
+                : i18n("This needs the Millennium plugin “Plasmatile Downloads”: unpack it from the Plasmatile release into ~/.local/share/millennium/plugins/.")
         }
         PlasmaComponents.CheckBox {
             visible: !!panel.entry && (panel.entry.id === "steam" || panel.root.isVesktop(panel.entry.id))
-            enabled: !!panel.entry && panel.root.badgeOn(panel.entry.id)
+            enabled: !!panel.entry && panel.root.badgeOn(panel.entry.id) && (panel.entry.id !== "steam" || panel.root.steamPlugin === "ok")
             text: i18n("Show 0 when there is nothing")
             checked: !!panel.entry && Plasmoid.configuration.zeroOn.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleOff("zeroOn", panel.entry.id)

@@ -263,11 +263,20 @@ Item {
     function isVesktop(id) { return String(id).startsWith("vesktop") }
     Loader { id: vesktop; source: "shared/LauncherCount.qml"; onLoaded: item.url = "applications:dev.vencord.Vesktop.desktop" }
     // Steam: download progress, otherwise pending updates (sent by the Millennium plugin in steam-plugin/)
+    // Is the plugin there? "ok", "off" (installed, not enabled in Steam), "missing", "" = not checked yet
+    property string steamPlugin: ""
+    function checkSteamPlugin() {
+        if (backend && sniMap["steam"]) backend.run("grep -qs '\"plasmatile-downloads\"' \"$HOME\"/.local/share/millennium/plugins/*/plugin.json || { echo missing; exit; }; "
+            + "tr -d ' \\n\\t' < \"$HOME\"/.config/millennium/config.json | grep -o '\"enabledPlugins\":\\[[^]]*' | grep -q '\"plasmatile-downloads\"' && echo ok || echo off",
+            o => root.steamPlugin = o.trim())
+    }
+    readonly property bool steamSeen: !!sniMap["steam"]
+    onSteamSeenChanged: checkSteamPlugin()
     Loader { id: steam; source: "shared/LauncherCount.qml"; onLoaded: item.url = "applications:steam.desktop" }
     // each of these numbers can be switched off in the settings of its icon
     function zero(id) { return Plasmoid.configuration.zeroOn.indexOf(id) >= 0 ? "0" : "" }   // "0" instead of nothing
     function badgeOn(id) { return Plasmoid.configuration.badgeOff.indexOf(id) < 0 }
-    onBackendChanged: countUpdates()
+    onBackendChanged: { countUpdates(); checkSteamPlugin() }
     Timer { interval: 600000; repeat: true; running: root.otterState !== ""; onTriggered: root.countUpdates() }
     // Is there anything to see right now? Programs report it via status; some (Pikman) stay
     // "active" forever and only show on the icon ("update-none") that nothing is pending.
@@ -789,7 +798,7 @@ Item {
                     readonly property string badge: applet && applet.badge ? applet.badge
                         : !below || !root.badgeOn(modelData) ? ""
                         : modelData === "otter-pkg" ? root.otterCount
-                        : modelData === "steam" ? (steam.item ? steam.item.progress || steam.item.count || root.zero(modelData) : "")
+                        : modelData === "steam" ? (steam.item ? steam.item.progress || steam.item.count || (root.steamPlugin === "ok" ? root.zero(modelData) : "") : "")
                         : root.isVesktop(modelData) ? (vesktop.item ? vesktop.item.count || root.zero(modelData) : "")
                         : root.headsetSilent && root.isHeadset(modelData) ? i18nc("headset without battery value", "OFF") : ""
                     PlasmaComponents.Label {

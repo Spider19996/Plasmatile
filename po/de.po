@@ -684,3 +684,9 @@ msgstr "Im Icon"
 
 msgid "Above the icons"
 msgstr "Über den Icons"
+
+msgid "Enable “Plasmatile Downloads” in Steam under Millennium → Plugins, then restart Steam."
+msgstr "Aktiviere „Plasmatile Downloads“ in Steam unter Millennium → Plugins und starte Steam neu."
+
+msgid "This needs the Millennium plugin “Plasmatile Downloads”: unpack it from the Plasmatile release into ~/.local/share/millennium/plugins/."
+msgstr "Dafür wird das Millennium-Plugin „Plasmatile Downloads“ benötigt: Entpacke es aus dem Plasmatile-Release nach ~/.local/share/millennium/plugins/."
