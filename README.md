@@ -30,6 +30,7 @@ The user interface follows the system language: English by default, German inclu
 - Steam: download progress in percent, otherwise the number of pending updates, below its icon. Needs [Millennium](https://steambrew.app) and the plugin: unpack `plasmatile-downloads-…-millennium.zip` from the release into `~/.local/share/millennium/plugins/` (from a checkout: `ln -s "$PWD/steam-plugin" ~/.local/share/millennium/plugins/plasmatile-downloads`), enable it in Steam under Millennium → Plugins and restart Steam. Plasmatile checks whether the plugin is installed and enabled and says so in the settings of the Steam icon if not
 - The numbers of Otter, Vesktop, Steam, headset and phone can each be switched off in the settings of the icon. Vesktop and Steam can optionally show a 0 when there is nothing (off by default)
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
+- Self-check (on by default): records when Plasma freezes, when Plasmatile rebuilds or runs commands unusually often or a command is slow, and Plasma's processor load. Results, recent Plasmatile errors and the off switch are only in *right-click → Configure Plasmatile → Self-check* (German: *Diagnose*). Stored locally in `~/.local/state/plasmatile/`
 - Tray icons of your applications, including their context menus
 - Tray programs seen once stay in the arrangement (visible in the options while they are not running, removable with *Forget*)
 - Network, Bluetooth and quota popups are only as high as their list needs

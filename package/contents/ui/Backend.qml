@@ -11,6 +11,7 @@ import org.kde.bluezqt as BluezQt
 import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.private.brightnesscontrolplugin
 import QtQml.Models
+import "shared"
 
 Item {
     id: be
@@ -76,15 +77,19 @@ Item {
             const out = (data.stdout || "").trim()
             disconnectSource(src)
             const cb = be._cb[src]; delete be._cb[src]
+            const t = be._at[src]; delete be._at[src]
+            if (t) Monitor.command(Date.now() - t, src)
             if (cb) cb(out, data["exit code"])
         }
     }
     property var _cb: ({})
+    property var _at: ({})      // start times, for the self-check
     property int _n: 0
     function run(cmd, cb) {
         // Unique source per call (sh ignores ": #n")
         const key = cmd + " # " + (_n++)
         if (cb) _cb[key] = cb
+        _at[key] = Date.now()
         sh.connectSource(key)
     }
 

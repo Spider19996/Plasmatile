@@ -690,3 +690,48 @@ msgstr "Aktiviere „Plasmatile Downloads“ in Steam unter Millennium → Plugi
 
 msgid "This needs the Millennium plugin “Plasmatile Downloads”: unpack it from the Plasmatile release into ~/.local/share/millennium/plugins/."
 msgstr "Dafür wird das Millennium-Plugin „Plasmatile Downloads“ benötigt: Entpacke es aus dem Plasmatile-Release nach ~/.local/share/millennium/plugins/."
+
+msgid "Self-check"
+msgstr "Diagnose"
+
+msgid "Measure in the background and record problems"
+msgstr "Im Hintergrund messen und Probleme aufzeichnen"
+
+msgid "Checks once per second whether Plasma is stuck and once per minute how much processor time it uses. Nothing leaves this computer."
+msgstr "Prüft einmal pro Sekunde, ob Plasma hängt, und einmal pro Minute, wie viel Prozessorzeit es braucht. Nichts verlässt diesen Rechner."
+
+msgid "Last minute"
+msgstr "Letzte Minute"
+
+msgid "No values yet: the first ones appear after about a minute."
+msgstr "Noch keine Werte: Die ersten erscheinen nach etwa einer Minute."
+
+msgid "Measured at %1"
+msgstr "Gemessen um %1"
+
+msgid "Plasma processor load, wallpapers included: %1 % (highest %2 %)"
+msgstr "Prozessorlast von Plasma samt Hintergrundbildern: %1 % (höchste %2 %)"
+
+msgid "Freezes since the start: %1 (longest %2 ms)"
+msgstr "Hänger seit dem Start: %1 (längster %2 ms)"
+
+msgid "Plasmatile: %1 rebuilds, %2 commands, slowest %3 ms"
+msgstr "Plasmatile: %1 Neuaufbauten, %2 Befehle, langsamster %3 ms"
+
+msgid "Recorded problems"
+msgstr "Aufgezeichnete Probleme"
+
+msgid "Plasmatile errors in the last hour"
+msgstr "Fehler von Plasmatile in der letzten Stunde"
+
+msgid "Plasma froze for %1 ms"
+msgstr "Plasma hing %1 ms lang"
+
+msgid "Icon list rebuilt %1 times in one minute"
+msgstr "Symbolliste %1-mal in einer Minute neu aufgebaut"
+
+msgid "%1 commands run in one minute"
+msgstr "%1 Befehle in einer Minute ausgeführt"
+
+msgid "A command took %1 ms: %2"
+msgstr "Ein Befehl brauchte %1 ms: %2"

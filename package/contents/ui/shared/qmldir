@@ -1,1 +1,2 @@
 singleton SharedSettings 1.0 SharedSettings.qml
+singleton Monitor 1.0 Monitor.qml
