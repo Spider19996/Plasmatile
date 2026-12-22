@@ -14,7 +14,7 @@ The user interface follows the system language: English by default, German inclu
 - Volume, brightness and night light, networks, Bluetooth, media player, notifications, clipboard, devices, power options, clock and calendar
 - Audio devices can be hidden and sorted: unlock the arrangement, open the volume section with its settings button, then use the arrows next to each device
 - The clock lights up in the accent colour and pulses once while the popup is open
-- Clock in the panel: left click opens the calendar (only when the open button is hidden: the popup instead), right click is the normal widget menu
+- Clock in the panel: left click opens the calendar (when the open button is hidden: left click opens the popup instead, press and hold opens the calendar), right click is the normal widget menu
 - The open button can be hidden while the clock is in the panel: unlock the arrangement and drag it to *Hidden* (or *In the popup*); drag it back into *In the panel* to get it again
 - Unlocked, the *New icons* marker (+) in the panel zone can be dragged: programs that were never seen before appear in the panel next to it. Tap the marker to choose whether they appear to its left (default) or right (at the end if there is no neighbour)
 - The Claude icon can be coloured in Claude orange (unlocked: select the icon → *Claude orange*)

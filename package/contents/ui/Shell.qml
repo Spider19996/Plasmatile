@@ -856,6 +856,11 @@ Item {
                         // Only handle right click for app icons; otherwise it belongs to the widget menu (unlock arrangement)
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet || slot.comboHost ? Qt.RightButton : Qt.NoButton)
                         onWheel: wheel => { if (slot.applet) slot.applet.wheel(wheel.angleDelta.y); else if (slot.sni) backend.sniScroll(slot.sni.source, wheel.angleDelta.y); else wheel.accepted = false }
+                        // Clock with the open button hidden: a click opens the popup, holding opens the calendar
+                        onPressAndHold: mouse => {
+                            if (mouse.button === Qt.LeftButton && slot.isClock && root.openBtnOff && slot.applet) root.open(slot.applet)
+                            else mouse.accepted = false   // everything else: holding still counts as a click
+                        }
                         onClicked: mouse => {
                             if (slot.isToggle) { if (mouse.button === Qt.LeftButton) root.togglePopup(); return }
                             // Clock: left click = calendar; the popup only when the open button is hidden
