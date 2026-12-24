@@ -15,8 +15,6 @@ Flow {
     readonly property var shownTiles: root.tileIds.filter(id => !root.itemOff(id))
     readonly property var layout_: root.spread(shownTiles.length, Math.floor((width + spacing) / (Kirigami.Units.gridUnit * 4.2 + spacing)))
     readonly property int perRow: layout_.perRow
-    property bool sessionOpen: false   // unlocked: settings of the power tile
-    property bool customOpen: false    // unlocked: editor of the own tiles
     spacing: Kirigami.Units.smallSpacing
     Component.onCompleted: root.dnd.tileGrid = tileGrid
     Repeater {
@@ -56,7 +54,7 @@ Flow {
                     font: Kirigami.Theme.smallFont
                 }
             }
-            onClicked: { if (!root.unlocked) def.set(!on); else if (modelData.startsWith("m:custom:")) tileGrid.customOpen = true; else if (def.applet === "org.kde.plasma.lock_logout") tileGrid.sessionOpen = !tileGrid.sessionOpen }
+            onClicked: { if (!root.unlocked) def.set(!on); else if (modelData.startsWith("m:custom:")) root.side = "tiles"; else if (def.applet === "org.kde.plasma.lock_logout") root.toggleSide("session") }
             // Right click: submenu (details or original applet), left click: quick toggle
             TapHandler {
                 acceptedButtons: Qt.RightButton
@@ -92,20 +90,7 @@ Flow {
         text: i18n("Edit own tiles")
         icon.name: "document-edit"
         checkable: true
-        checked: tileGrid.customOpen
-        onClicked: tileGrid.customOpen = !tileGrid.customOpen
-    }
-    Loader {
-        readonly property var root: tileGrid.root
-        active: tileGrid.customOpen && root.unlocked
-        visible: active
-        width: tileGrid.width
-        sourceComponent: CustomTiles { root: tileGrid.root }
-    }
-    Loader {
-        active: tileGrid.sessionOpen && tileGrid.root.unlocked && !tileGrid.root.itemOff("m:org.kde.plasma.lock_logout")
-        visible: active
-        width: tileGrid.width
-        source: active ? "../applets/session/SessionSettings.qml" : ""
+        checked: tileGrid.root.side === "tiles"
+        onClicked: tileGrid.root.toggleSide("tiles")
     }
 }

@@ -9,11 +9,10 @@ import org.kde.kirigami as Kirigami
 
 Item {
     id: root
-    property bool settings: false
     property bool expanded: true
     readonly property bool sideColumn: !!view.item && (view.item.showAgenda || view.item.showClocks)
-    readonly property real popupWidth: Kirigami.Units.gridUnit * (sideColumn && !settings ? 45 : 25)
-    readonly property real popupHeight: Kirigami.Units.gridUnit * (settings ? 34 : 27)
+    readonly property real popupWidth: Kirigami.Units.gridUnit * (sideColumn ? 45 : 25)
+    readonly property real popupHeight: Kirigami.Units.gridUnit * 27
     implicitHeight: popupHeight
 
     readonly property var currentTime: currentClock.dateTime
@@ -36,8 +35,9 @@ Item {
             .filter(z => z === "Local" || z !== currentClock.timeZone))
     }
 
-    // The calendar header expects a clock widget: configure button
-    PlasmaCore.Action { id: configureAction; text: i18n("Configure clock and calendar"); icon.name: "configure"; onTriggered: root.settings = true }
+    // The calendar header expects a clock widget; its configure button is hidden by the disabled
+    // action, the settings are those of the clock (unlocked: select it)
+    PlasmaCore.Action { id: configureAction; enabled: false }
     readonly property QtObject calendarHost: QtObject {
         readonly property QtObject configuration: QtObject {
             property bool pin: false
@@ -49,12 +49,6 @@ Item {
     Loader {
         id: view
         anchors.fill: parent
-        visible: !root.settings
         source: "CalendarView.qml"
-    }
-    Loader {
-        anchors.fill: parent
-        active: root.settings
-        sourceComponent: ClockSettings { onDone: root.settings = false }
     }
 }

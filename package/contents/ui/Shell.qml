@@ -123,10 +123,21 @@ Item {
         && (activeApplet.pluginName === "org.kde.plasma.digitalclock" || activeApplet.pluginName === "plasmatile.week")
     // Fixed minimum height of the power details: the window should not move again after opening
     readonly property real powerDetailHeight: Kirigami.Units.gridUnit * (detail === "inhibit" ? 14 : 11)
-    readonly property real maxPopupHeight: (Screen.desktopAvailableHeight || Screen.height) * 0.9 - Kirigami.Units.gridUnit * 3
+    // Room for the popup: this panel's own screen without the panels. (Screen.desktopAvailable* covers
+    // all screens together, which is far too much with several monitors.)
+    readonly property size room: {
+        const c = Plasmoid.containment, r = c ? c.availableScreenRect : null
+        return r && r.width > 0 && r.height > 0 ? Qt.size(r.width, r.height)
+            : Qt.size(Screen.width - (vertical ? thickness : 0), Screen.height - (vertical ? 0 : thickness))
+    }
+    readonly property real maxPopupHeight: room.height - popup.margins.top - popup.margins.bottom - Kirigami.Units.gridUnit
+    readonly property real maxPopupWidth: room.width - popup.margins.left - popup.margins.right - Kirigami.Units.gridUnit
     // Unlocked: everything in the popup can be reordered by drag and drop (sections, tiles, icons, panel)
     property bool unlocked: false
-    property bool iconOptions: false    // unlocked: "appearance" box open
+    // Unlocked: settings in the column beside the overview: "" = none, "icon:<id>", "options" (appearance of all
+    // icons), "tiles" (own tiles) or "session" (power tile). One at a time.
+    property string side: ""
+    function toggleSide(what) { side = side === what ? "" : what }
     property bool choosingIcon: false   // Selection dialog open: do not close the popup
     function customIcon(id) { return Plasmoid.configuration.customIcons.some(x => x.startsWith(id + "=")) }
     function setCustomIcon(id, value) {
@@ -134,8 +145,8 @@ Item {
         if (value) l.push(id + "=" + value)
         Plasmoid.configuration.customIcons = l
     }
-    property string selectedIcon: ""    // unlocked: tapped icon whose options are shown below
-    onUnlockedChanged: { iconOptions = false; selectedIcon = "" }
+    readonly property string selectedIcon: side.startsWith("icon:") ? side.slice(5) : ""
+    onUnlockedChanged: side = ""
     readonly property bool editMode: unlocked
     // Tile background (off), slightly set apart from the window background of the current KDE colour scheme
     readonly property color tileOff: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.09))
@@ -157,7 +168,7 @@ Item {
     readonly property bool clockOpensPopup: {
         const c = Plasmoid.configuration
         return c.clockClick === "popup" || c.clockHold === "popup"
-            || (!c.clockAnalog && c.clockShowDate && thickness >= 30 && (c.dateClick === "popup" || c.dateHold === "popup"))
+            || ((!c.clockAnalog || c.clockLarge) && c.clockShowDate && thickness >= 30 && (c.dateClick === "popup" || c.dateHold === "popup"))
     }
     readonly property bool openBtnOff: Plasmoid.configuration.toggleHidden && clockOpensPopup
         && !!appletById("org.kde.plasma.digitalclock") && shownLoc("org.kde.plasma.digitalclock") === "bar"
@@ -206,7 +217,7 @@ Item {
     }
     readonly property var shownIds: barIds.filter(id => { if (comboMembers.indexOf(id) >= 0 && id !== comboHost()) return false; const a = appletById(id); return (id === toggleId && !openBtnOff) || (id !== toggleId && a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
-    function isWide(id) { return (id === "org.kde.plasma.digitalclock" && (!Plasmoid.configuration.clockAnalog || !!clockTimer))
+    function isWide(id) { return (id === "org.kde.plasma.digitalclock" && (!Plasmoid.configuration.clockAnalog || Plasmoid.configuration.clockLarge || !!clockTimer))
         || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) }
     readonly property var tailIds: shownIds.slice(shownIds.reduce((last, id, i) => isWide(id) ? i : last, -1) + 1)
     function rebuildEntries() {
@@ -552,7 +563,7 @@ Item {
         Plasmoid.configuration.iconsHidden = without(Plasmoid.configuration.iconsHidden)
         Plasmoid.configuration.barHidden = without(Plasmoid.configuration.barHidden)
         Plasmoid.configuration.autoItems = without(Plasmoid.configuration.autoItems)
-        if (selectedIcon === id) selectedIcon = ""
+        if (selectedIcon === id) side = ""
         entriesTimer.restart()
     }
     // A program that was never there before appears in the panel where the "New icons" marker sits

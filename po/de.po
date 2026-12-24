@@ -20,6 +20,12 @@ msgstr "Alle Plasmatile-Leisten teilen Anordnung und Optionen. Beim Einschalten 
 msgid "All monochrome"
 msgstr "Alle einfarbig"
 
+msgid "Analog (large)"
+msgstr "Analog (groß)"
+
+msgid "Analog (small)"
+msgstr "Analog (klein)"
+
 msgid "All power options"
 msgstr "Alle Energieoptionen"
 
@@ -31,9 +37,6 @@ msgstr "Automatisch"
 
 msgid "Back"
 msgstr "Zurück"
-
-msgid "Back to calendar"
-msgstr "Zurück zum Kalender"
 
 msgid "Balanced"
 msgstr "Ausgeglichen"
@@ -74,11 +77,11 @@ msgstr "Eigenes Icon wählen …"
 msgid "Clipboard"
 msgstr "Zwischenablage"
 
-msgid "Clock"
-msgstr "Uhr"
+msgid "Clock / Date"
+msgstr "Uhr / Datum"
 
-msgid "Configure clock and calendar"
-msgstr "Uhr und Kalender einrichten"
+msgid "Close"
+msgstr "Schließen"
 
 msgid "Customize"
 msgstr "Anpassen"
@@ -270,6 +273,49 @@ msgstr "Stadt suchen …"
 
 msgid "Show cover art"
 msgstr "Cover-Bild einblenden"
+
+msgid "In the dial"
+msgstr "Im Zifferblatt"
+
+msgid "Bold date"
+msgstr "Datum fett"
+
+msgctxt "@label shape of the dial"
+msgid "Shape"
+msgstr "Form"
+
+msgid "Rectangular"
+msgstr "Rechteckig"
+
+msgid "Octagonal"
+msgstr "Achteckig"
+
+msgid "Frame"
+msgstr "Rahmen"
+
+msgctxt "@title settings of the clock face"
+msgid "Clock"
+msgstr "Uhr"
+
+msgctxt "@label kind of clock"
+msgid "Style"
+msgstr "Art"
+
+msgctxt "@label place of the date"
+msgid "Position"
+msgstr "Position"
+
+msgid "Left of the dial"
+msgstr "Links neben dem Zifferblatt"
+
+msgid "Right of the dial"
+msgstr "Rechts neben dem Zifferblatt"
+
+msgid "Behavior"
+msgstr "Verhalten"
+
+msgid "Clicks in the panel"
+msgstr "Klicks in der Leiste"
 
 msgid "Show date"
 msgstr "Datum anzeigen"

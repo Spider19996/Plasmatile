@@ -4,7 +4,7 @@ import QtQuick
 import "../../modules"
 
 TrayModule {
-    pluginName: "org.kde.plasma.digitalclock"; title: i18n("Clock")
+    pluginName: "org.kde.plasma.digitalclock"; title: i18n("Clock / Date")
     icon: "clock"
     popup: "applets/clock/ClockPopup.qml"
     face: "applets/clock/ClockFace.qml"

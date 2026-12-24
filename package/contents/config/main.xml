@@ -26,7 +26,15 @@
     <entry name="orangeList" type="StringList"><default></default></entry>
     <entry name="invertList" type="StringList"><default></default></entry>
     <entry name="clockAnalog" type="Bool"><default>false</default></entry>
+    <!-- analog clock: large dial across the whole panel height instead of an icon -->
+    <entry name="clockLarge" type="Bool"><default>false</default></entry>
+    <!-- large dial: corners cut off, line around it -->
+    <entry name="clockOctagon" type="Bool"><default>false</default></entry>
+    <entry name="clockFrame" type="Bool"><default>false</default></entry>
+    <!-- large dial: 0 = date in the dial, 1 = upright on the left of it, 2 = on the right -->
+    <entry name="clockDatePlace" type="Int"><default>0</default></entry>
     <entry name="clockShowDate" type="Bool"><default>true</default></entry>
+    <entry name="clockDateBold" type="Bool"><default>false</default></entry>
     <entry name="clockSeconds" type="Bool"><default>false</default></entry>
     <entry name="clockWeekNumbers" type="Bool"><default>true</default></entry>
     <entry name="clockPlugins" type="StringList"><default></default></entry>

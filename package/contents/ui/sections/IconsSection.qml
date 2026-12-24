@@ -17,11 +17,6 @@ ColumnLayout {
         { key: "popup", title: i18n("In the popup") },
         { key: "hidden", title: i18n("Hidden") }
     ]
-    IconOptions {
-        root: zonesCol.root
-        visible: zonesCol.root.unlocked && zonesCol.root.iconOptions
-        Layout.fillWidth: true
-    }
     Repeater {
         id: zoneRep
         readonly property Item column: zonesCol
@@ -151,7 +146,7 @@ ColumnLayout {
                             onClicked: {
                                 if (modelData.toggle) return
                                 if (root.unlocked) {
-                                    root.selectedIcon = root.selectedIcon === modelData.id ? "" : modelData.id
+                                    root.toggleSide("icon:" + modelData.id)
                                     return
                                 }
                                 if (modelData.applet) { root.open(modelData.applet); return }
@@ -181,30 +176,6 @@ ColumnLayout {
                         }
                     }
                 }
-            }
-            Rectangle {   // options of the marker for new icons
-                visible: zonesCol.root.unlocked && zonesCol.root.selectedIcon === zonesCol.root.newId && zone.modelData.key === "bar"
-                Layout.fillWidth: true
-                implicitHeight: markerOpt.implicitHeight + Kirigami.Units.largeSpacing * 2
-                radius: Kirigami.Units.largeSpacing
-                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
-                ColumnLayout {
-                    id: markerOpt
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Kirigami.Units.largeSpacing }
-                    PlasmaComponents.Label { text: i18n("New icons"); font.bold: true }
-                    PlasmaComponents.CheckBox {
-                        text: i18n("New icons appear to the right of the marker")
-                        checked: Plasmoid.configuration.newRight
-                        onToggled: Plasmoid.configuration.newRight = checked
-                    }
-                }
-            }
-            IconDetails {
-                root: zonesCol.root
-                entry: zone.items.find(e => e.id === zonesCol.root.selectedIcon && !e.marker)
-                inBar: zone.modelData.key === "bar"
-                visible: zonesCol.root.unlocked && !!entry
-                Layout.fillWidth: true
             }
         }
     }

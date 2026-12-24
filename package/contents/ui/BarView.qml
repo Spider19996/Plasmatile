@@ -93,6 +93,8 @@ MouseArea {
                          : (joins ? row.x + row.width - width : row.x + row.width + (row.width > 0 ? row.columnSpacing : 0))
         y: root.vertical ? (joins ? row.y + row.height - height : row.y + row.height + (row.height > 0 ? row.rowSpacing : 0))
                          : (joins ? row.y : (root.height - height) / 2)
+        HoverHandler { id: arrowHover }
+        HoverGlow { on: arrowHover.hovered; anchors { fill: parent; margins: -2 } }
         TileGlyph { anchors.fill: parent; open: root.popupOpen }
         MouseArea {
             anchors.fill: parent

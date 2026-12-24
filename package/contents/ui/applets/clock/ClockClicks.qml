@@ -9,7 +9,7 @@ import org.kde.kirigami as Kirigami
 GridLayout {
     id: grid
     columns: 3
-    readonly property bool twoParts: !Plasmoid.configuration.clockAnalog && Plasmoid.configuration.clockShowDate
+    readonly property bool twoParts: (!Plasmoid.configuration.clockAnalog || Plasmoid.configuration.clockLarge) && Plasmoid.configuration.clockShowDate
     ClockActions { id: actions }
 
     component Choice: PlasmaComponents.ComboBox {

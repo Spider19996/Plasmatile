@@ -96,6 +96,18 @@ import "shared"
                         style: slot.below ? Text.Normal : Text.Outline; styleColor: Kirigami.Theme.backgroundColor
                     }
 
+                    // Joint icon: which part lies at a point
+                    function partIndex(x, y) {
+                        const n = parts.length
+                        return n >= 3 && x > width / 2 ? 2 : n > 1 && y > height / 2 ? 1 : 0
+                    }
+                    // Hover like the clock; the clock and the power buttons light up their own parts
+                    HoverGlow {
+                        readonly property Item part: slot.comboHost && hover.hovered ? partRep.itemAt(slot.partIndex(hover.point.position.x, hover.point.position.y)) : null
+                        on: hover.hovered && !slot.isClock && !slot.wide
+                        x: (part ? part.x : 0) - 2; y: (part ? part.y : 0) - 2
+                        width: (part ? part.width : slot.width) + 4; height: (part ? part.height : slot.height) + 4
+                    }
                     Rectangle { // active (e.g. Peek at Desktop)
                         anchors.fill: parent
                         visible: !!slot.applet && slot.applet.highlight === true
@@ -115,7 +127,7 @@ import "shared"
                         anchors.fill: parent
                         z: 1    // the face's own buttons lie above the click area
                         Component.onCompleted: if (slot.applet && slot.applet.face) setSource(Qt.resolvedUrl(slot.applet.face),
-                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen), timer: Qt.binding(() => root.clockTimer), pointer: Qt.binding(() => clockHover.hovered ? clockHover.point.position : null) } : {}, { cell: Qt.binding(() => grid.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
+                            Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen), timer: Qt.binding(() => root.clockTimer), pointer: Qt.binding(() => hover.hovered ? hover.point.position : null) } : {}, { cell: Qt.binding(() => grid.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
                     }
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
@@ -131,6 +143,7 @@ import "shared"
                     }
                     // joint icon: two parts one above the other, a third beside them
                     Repeater {
+                        id: partRep
                         model: slot.parts
                         delegate: TrayIcon {
                             required property string modelData
@@ -161,8 +174,8 @@ import "shared"
                     }
                     PlasmaCore.ToolTipArea { // Claude: usage, modules: their own text
                         anchors.fill: parent
-                        // it lies on top and takes the hover events: the clock gets the pointer from here
-                        HoverHandler { id: clockHover; enabled: slot.isClock }
+                        // it lies on top and takes the hover events: icons and clock get the pointer from here
+                        HoverHandler { id: hover }
                         z: 2
                         readonly property string moduleTip: slot.comboHost ? slot.parts.map(id => { const x = root.appletById(id); return x ? x.title + ": " + (x.tip || (x.status === PlasmaCore.Types.ActiveStatus ? i18n("active") : i18n("not in use"))) : (id === root.shareId ? root.comboTitle([id]) + ": " + (root.sniMap[id] ? i18n("active") : i18n("not in use")) : id) }).join("
 ")
@@ -218,8 +231,7 @@ import "shared"
                                 return
                             }
                             if (slot.comboHost) {   // joint icon: the part under the pointer
-                                const ps = slot.parts, n = ps.length
-                                const pid = n >= 3 && mouse.x > width / 2 ? ps[2] : n === 1 ? ps[0] : mouse.y > height / 2 ? ps[1] : ps[0]
+                                const pid = slot.parts[slot.partIndex(mouse.x, mouse.y)]
                                 const ap = root.appletById(pid), sn = root.sniMap[pid]
                                 if (ap) {
                                     if (mouse.button === Qt.MiddleButton) ap.middle()

@@ -12,7 +12,9 @@ Rectangle {
     required property var root
     property var entry          // { id, title } or undefined
     property bool inBar
-    onEntryChanged: if (entry && entry.id === "steam") root.checkSteamPlugin()
+    readonly property string entryId: entry ? entry.id : ""
+    readonly property bool isFace: entryId === "org.kde.plasma.digitalclock" && inBar   // drawn by itself: options for icon colours have no effect
+    onEntryIdChanged: if (entryId === "steam") root.checkSteamPlugin()
     implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
     radius: Kirigami.Units.largeSpacing
     color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
@@ -70,7 +72,7 @@ Rectangle {
             Layout.fillWidth: true
             active: panel.visible && !!panel.entry && panel.entry.id === "org.kde.plasma.digitalclock"
             visible: active
-            source: active ? "../applets/clock/ClockClicks.qml" : ""
+            source: active ? "../applets/clock/ClockSettings.qml" : ""
         }
         KIconThemes.IconDialog {
             id: dialog
@@ -85,7 +87,7 @@ Rectangle {
             onToggled: panel.root.toggleAuto(panel.entry.id)
         }
         PlasmaComponents.CheckBox {
-            visible: Plasmoid.configuration.monoIcons
+            visible: Plasmoid.configuration.monoIcons && !panel.isFace
             text: i18n("Make monochrome")
             checked: !!panel.entry && Plasmoid.configuration.monoOff.indexOf(panel.entry.id) < 0
             onToggled: panel.root.toggleOff("monoOff", panel.entry.id)
@@ -163,6 +165,7 @@ Rectangle {
             }
         }
         PlasmaComponents.CheckBox {
+            visible: !panel.isFace
             text: i18n("Invert colors")
             checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleOff("invertList", panel.entry.id)

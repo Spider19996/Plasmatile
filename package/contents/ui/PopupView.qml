@@ -25,7 +25,47 @@ PlasmaCore.Dialog {
     // Window type like the original tray popup: KWin window rules for normal windows do not apply
     type: PlasmaCore.Dialog.AppletPopup
     visible: root.popupOpen
-    visualParent: root
+    // Settings column: on the side with room
+    readonly property real sideWidth: Kirigami.Units.gridUnit * 25
+    property bool sideLeft: false
+    function chooseSide() {
+        restY = y
+        if (root.vertical) { sideLeft = location === PlasmaCore.Types.RightEdge; return }
+        const screen = Plasmoid.containment.screenGeometry, centre = root.mapToGlobal(root.width / 2, 0).x - screen.x
+        sideLeft = centre + main.mainWidth / 2 + sideWidth + main.spacing > screen.width && centre > screen.width / 2
+    }
+    // Horizontal panel: Plasma centres the window again whenever its width or height changes; put it back at once so
+    // that the overview stays centred on the widget and does not jump when settings open or change.
+    // Computed from the wanted width, as the window follows its content only later.
+    function place() {
+        const c = Plasmoid.containment
+        if (!visible || !c) return
+        const screen = c.screenGeometry
+        if (root.vertical) {   // the same upwards and downwards: stay at the height the overview had
+            if (!side.visible) return
+            const free = c.availableScreenRect
+            y = Math.round(Math.max(screen.y + free.y, Math.min(restY, screen.y + free.y + free.height - main.wanted - margins.top - margins.bottom)))
+            return
+        }
+        const own = main.mainWidth + margins.left + margins.right
+        const left = Math.max(screen.x, Math.min(root.mapToGlobal(root.width / 2, 0).x - own / 2, screen.x + screen.width - own))
+        x = Math.round(Math.max(screen.x, Math.min(left - (sideLeft ? main.extra : 0), screen.x + screen.width - own - main.extra)))
+    }
+    property real restY: 0   // y before the settings column opened
+    onXChanged: place()
+    onYChanged: place()
+    onWidthChanged: Qt.callLater(place)
+    onHeightChanged: Qt.callLater(place)
+    visualParent: Item {
+        parent: popup.root
+        // across the panel it spans the whole panel window: the popup starts beside the panel, not on it
+        readonly property bool vertical: popup.root.vertical
+        readonly property point start: { popup.root.width; popup.root.height; popup.visible; return popup.root.mapToItem(null, 0, 0) }
+        width: vertical ? popup.root.Window.width : popup.root.width
+        height: vertical ? popup.root.height : popup.root.Window.height
+        x: vertical ? -start.x : 0
+        y: vertical ? 0 : -start.y
+    }
     backgroundHints: PlasmaCore.Dialog.SolidBackground
     // The applet may report Floating (0); then derive the edge from the screen position
     // so the popup opens at the edge of the panel instead of lying above/below it.
@@ -33,23 +73,36 @@ PlasmaCore.Dialog {
         if (Plasmoid.location !== PlasmaCore.Types.Floating) return Plasmoid.location
         const p = root.mapToGlobal(0, 0)
         if (root.vertical) return p.x - Screen.virtualX > Screen.width / 2 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.LeftEdge
-        const h = Screen.desktopAvailableHeight || Screen.height
-        return p.y > h / 2 ? PlasmaCore.Types.BottomEdge : PlasmaCore.Types.TopEdge
+        return p.y - Screen.virtualY > Screen.height / 2 ? PlasmaCore.Types.BottomEdge : PlasmaCore.Types.TopEdge
     }
     hideOnWindowDeactivate: !root.pinned && !root.choosingIcon
     onVisibleChanged: if (!visible) { root.popupOpen = false; root.unlocked = false }
 
-    mainItem: ColumnLayout {
+    mainItem: RowLayout {
+        id: main
         readonly property var view: root.activeApplet !== null ? appletView.item : null
-        Layout.minimumWidth: view && view.popupWidth ? view.popupWidth : Kirigami.Units.gridUnit * 25 * root.popupColumns
+        readonly property real extra: side.visible ? popup.sideWidth + spacing : 0
+        // the settings column adds its full width; only on a very small screen the overview gives way
+        readonly property real mainWidth: Math.min(view && view.popupWidth ? view.popupWidth : Kirigami.Units.gridUnit * 25 * root.popupColumns, root.maxPopupWidth - extra)
+        Layout.minimumWidth: mainWidth + extra
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         // Only the detail view of an applet needs a minimum height; the overview follows its content
         // The dialog window only grows via the minimum and only shrinks via the maximum height: set both
-        readonly property real wanted: root.detail !== "" && root.detail !== "none" ? (powerDetail.implicitHeight > Kirigami.Units.gridUnit * 4 ? Math.min(powerDetail.implicitHeight, root.maxPopupHeight) : root.powerDetailHeight) : root.inDetail ? (view && view.popupHeight ? view.popupHeight : Kirigami.Units.gridUnit * 24) : Math.min(overviewCol.implicitHeight, root.maxPopupHeight)
+        readonly property real wanted: Math.min(root.maxPopupHeight, root.detail !== "" && root.detail !== "none" ? (powerDetail.implicitHeight > Kirigami.Units.gridUnit * 4 ? powerDetail.implicitHeight : root.powerDetailHeight)
+            : root.inDetail ? (view && view.popupHeight ? view.popupHeight : Kirigami.Units.gridUnit * 24) : Math.max(overviewCol.implicitHeight, side.visible ? side.implicitHeight : 0))
         Layout.minimumHeight: wanted
         Layout.preferredHeight: wanted
         Layout.maximumHeight: wanted
+        layoutDirection: popup.sideLeft ? Qt.RightToLeft : Qt.LeftToRight
+        spacing: Kirigami.Units.largeSpacing
+
+        ColumnLayout {
+        Layout.fillWidth: true; Layout.fillHeight: true
+        // taller settings make the window grow upwards (panel at the bottom, or no room below): the overview stays put
+        readonly property real spare: side.visible ? Math.max(0, main.wanted - overviewCol.implicitHeight) : 0
+        Layout.topMargin: root.vertical ? Math.max(0, Math.min(spare, popup.restY - popup.y))
+            : popup.location === PlasmaCore.Types.BottomEdge ? spare : 0
         spacing: Kirigami.Units.largeSpacing
 
         // detail view of an applet (full original functionality)
@@ -232,10 +285,10 @@ PlasmaCore.Dialog {
                             visible: sec.modelData === "icons"
                             icon.name: "configure"
                             checkable: true
-                            checked: root.iconOptions
+                            checked: root.side === "options"
                             QQC2.ToolTip.text: i18n("Icon appearance")
                             QQC2.ToolTip.visible: hovered
-                            onClicked: root.iconOptions = !root.iconOptions
+                            onClicked: root.toggleSide("options")
                         }
                         Kirigami.Icon {
                             source: "handle-sort"
@@ -259,6 +312,16 @@ PlasmaCore.Dialog {
         }
         DropPreview { root: popup.root.dnd.root; dnd: popup.root.dnd }
         }
+        }
+        }
+
+        SideSettings {
+            id: side
+            root: popup.root
+            visible: shown && !root.inDetail
+            onVisibleChanged: if (visible) popup.chooseSide()
+            Layout.minimumWidth: popup.sideWidth; Layout.maximumWidth: popup.sideWidth
+            Layout.fillHeight: true
         }
     }
 
