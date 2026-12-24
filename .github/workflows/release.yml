@@ -32,7 +32,7 @@ jobs:
           apt-get update
           apt-get install -y gh
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read the version
         id: version
@@ -79,7 +79,7 @@ jobs:
 
       - name: Keep the package of a test run
         if: github.event_name == 'workflow_dispatch' && !inputs.publish
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: plasmoid
           path: |
@@ -99,3 +99,20 @@ jobs:
           printf '**Requirements:** KDE Plasma %s, Qt %s, x86_64. Built against PikaOS; other systems may need to build from source.\n\n**Install or update** (`-u` instead of `-i` to update):\n\n```bash\nkpackagetool6 -t Plasma/Applet -i %s\n```\n' "$PLASMA" "$QT" "$FILE" > notes.md
           printf '\n**Steam download progress (optional, needs [Millennium](https://steambrew.app)):** unpack %s into `~/.local/share/millennium/plugins/`, enable *Plasmatile Downloads* under Millennium → Plugins and restart Steam.\n' "$PLUGIN" >> notes.md
           gh release create "v$V" "$FILE" "$PLUGIN" --target "$GITHUB_SHA" --title "Plasmatile $V" --notes-file notes.md --generate-notes
+
+  # Only the last three runs of this workflow stay (this one included)
+  cleanup:
+    needs: release
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete old workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run list --workflow release.yml --limit 200 --json databaseId,status \
+            --jq '.[3:][] | select(.status == "completed") | .databaseId' |
+          while read -r id; do gh run delete "$id"; done
