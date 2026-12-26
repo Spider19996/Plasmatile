@@ -815,9 +815,6 @@ msgstr "Protokoll leeren"
 msgid "Notification popups"
 msgstr "Benachrichtigungs-Popups"
 
-msgid "This is what your notifications will look like."
-msgstr "So sehen deine Benachrichtigungen aus."
-
 msgid "Animation"
 msgstr "Animation"
 

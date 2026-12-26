@@ -215,7 +215,7 @@ Notifications.PlaceWindow {
                     ColumnLayout {
                         spacing: 0
                         PlasmaComponents.Label { Layout.fillWidth: true; text: i18nd(overlay.domain, "Sample notification"); font.bold: true; elide: Text.ElideRight }
-                        PlasmaComponents.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: i18nd(overlay.domain, "This is what your notifications will look like.") }
+                        PlasmaComponents.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: i18nd(overlay.domain, "Drag me anywhere or click a point") }
                     }
                     Kirigami.Icon { source: "preferences-desktop-notification"; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
                 }
@@ -242,9 +242,8 @@ Notifications.PlaceWindow {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     opacity: 0.8
-                    text: overlay.globals.externalPopups
-                        ? i18nd(overlay.domain, "The original notifications widget is set up and shows the popups; this setting has no effect.")
-                        : i18nd(overlay.domain, "Drag me anywhere or click a point")
+                    visible: overlay.globals.externalPopups
+                    text: i18nd(overlay.domain, "The original notifications widget is set up and shows the popups; this setting has no effect.")
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
