@@ -13,16 +13,23 @@ import "global" as NotifGlobals
 
 Notifications.PlaceWindow {
     id: overlay
+    title: "plasmatile-place"   // tools/notification-effect.sh leaves this window alone
     readonly property var globals: NotifGlobals.Globals
     // the monitor being set up; places chosen on the others are kept until "Apply"
     readonly property var screens: Array.from(Qt.application.screens)
-    property string screenName: globals.screenName(globals.targetScreen)
+    property string screenName   // set once: the screen of the popups changes when a fullscreen window opens or closes
     readonly property var screen_: screens.find(s => s.name === screenName) || screens[0]
     readonly property rect area: globals.areaOf(Qt.rect(screen_.virtualX, screen_.virtualY, screen_.width, screen_.height))
     property var chosen: ({})
     property bool moved: false   // the sample was moved on this monitor
     readonly property string domain: "plasma_applet_io.github.spider.plasmatile"   // loaded by a singleton: no translations of the widget by default
-    property int slide: 0       // of the monitor being set up
+    property var slide: 0       // of the monitor being set up: a number or the name of an effect, see Globals
+    readonly property bool usesEffect: typeof slide === "string"
+    // choices of the animation: [value, text, usual duration, brings settings]
+    property var effects: []
+    readonly property var kinds: [[0, i18nd(domain, "As set in KDE")], [1, i18nd(domain, "Slide from the side")],
+        [2, i18nd(domain, "Slide from above")], [3, i18nd(domain, "Slide from below")], [4, i18nd(domain, "Fade only")]].concat(effects)
+    readonly property var kind: kinds.find(k => k[0] === slide) || kinds[0]
     property int slideTime: 300
     property var chosenSlide: ({})
     property var chosenTime: ({})
@@ -52,8 +59,12 @@ Notifications.PlaceWindow {
     }
     function show_(name) {
         keep()
+        endPreview()
+        // shown anew: a visible window would keep the size it had on the other monitor
+        visible = false
         screenName = name
         load()
+        Qt.callLater(() => { visible = true; requestActivate() })
     }
     // arrow keys: to the next fixed point
     function step(dx, dy) {
@@ -64,6 +75,24 @@ Notifications.PlaceWindow {
              next(globals.fractionOf(sample.y, 0, area.height, sample.height), dy))
     }
     function preview() {
+        endPreview()
+        if (usesEffect) {
+            loading = true
+            const run = ++previews
+            // the effect only works on a real window
+            globals.runEffect(globals.effectCommand(slide, slideTime) + options.pairs(slide, options.changed), () => {
+                if (run !== previews)
+                    return   // changed again meanwhile
+                tried = true
+                loading = false
+                if (usesEffect) {
+                    sample.opacity = 0
+                    real.visible = true
+                    showReal.restart()
+                }
+            })
+            return
+        }
         const from = globals.slideFrom(slide, sample.x + sample.width / 2, Qt.rect(0, 0, area.width, area.height))
         away = from
         move.x = from.x
@@ -73,11 +102,16 @@ Notifications.PlaceWindow {
         show.restart()
     }
     // the preview runs like a real popup: comes in, stays for the time set in KDE, fades out
-    readonly property int stays: globals.notificationSettings.popupTimeout
+    property int stays: 5000   // KDE's setting, written with "Apply"
     property real remaining: 1
     property point away
+    property bool loading: false
+    property int previews: 0
+    property bool tried: false   // KWin has the effect of a preview
     function endPreview() {
         show.stop()
+        showReal.stop()
+        real.visible = false
         move.x = 0
         move.y = 0
         sample.opacity = 1
@@ -88,7 +122,15 @@ Notifications.PlaceWindow {
             keep()
             globals.setPlaces(chosen)
             globals.setSlides(chosenSlide, chosenTime)
+            if (stays !== globals.notificationSettings.popupTimeout) {
+                globals.notificationSettings.popupTimeout = stays
+                globals.notificationSettings.save()
+            }
         }
+        options.finish(apply)
+        if (tried)
+            globals.syncEffect()
+        globals.cleanEffects()
         globals.placing = false
     }
     x: area.x
@@ -97,7 +139,11 @@ Notifications.PlaceWindow {
     height: area.height
     visible: false
     Component.onCompleted: {
+        screenName = globals.screenName(globals.placingScreen) || globals.screenName(globals.targetScreen) || screens[0].name
         load()
+        stays = globals.notificationSettings.popupTimeout
+        globals.runEffect("list", out => effects = out.trim().split("\n").filter(l => l !== "").map(l => l.split("\t"))
+            .map(e => [e[0], e[1].replace(/ \[.*\]$/, ""), Number(e[2]), e[3] === "1"]))
         visible = true
         requestActivate()
     }
@@ -111,12 +157,58 @@ Notifications.PlaceWindow {
         NumberAnimation { target: overlay; property: "remaining"; from: 1; to: 0; duration: overlay.stays }
         // out the way it came
         ParallelAnimation {
-            NumberAnimation { target: move; property: "x"; to: overlay.away.x; duration: overlay.slide > 0 && overlay.slide < 4 ? overlay.slideTime : 0; easing.type: Easing.InCubic }
-            NumberAnimation { target: move; property: "y"; to: overlay.away.y; duration: overlay.slide > 0 && overlay.slide < 4 ? overlay.slideTime : 0; easing.type: Easing.InCubic }
+            NumberAnimation { target: move; property: "x"; to: overlay.away.x; duration: overlay.globals.isMove(overlay.slide) ? overlay.slideTime : 0; easing.type: Easing.InCubic }
+            NumberAnimation { target: move; property: "y"; to: overlay.away.y; duration: overlay.globals.isMove(overlay.slide) ? overlay.slideTime : 0; easing.type: Easing.InCubic }
         }
         NumberAnimation { target: sample; property: "opacity"; to: 0; duration: 600 }
         PauseAnimation { duration: 500 }
         ScriptAction { script: { move.x = 0; move.y = 0; sample.opacity = 1; overlay.remaining = 1 } }
+    }
+
+    SequentialAnimation {
+        id: showReal
+        PauseAnimation { duration: overlay.slideTime }
+        NumberAnimation { target: overlay; property: "remaining"; from: 1; to: 0; duration: overlay.stays }
+        ScriptAction { script: real.visible = false }
+        PauseAnimation { duration: overlay.slideTime + 500 }
+        ScriptAction { script: overlay.endPreview() }
+    }
+    Notifications.NotificationWindow {
+        id: real
+        isCritical: true   // above this window
+        visible: false
+        x: overlay.area.x + sample.x
+        y: overlay.area.y + sample.y
+        width: sample.width
+        height: sample.height
+        mainItem: Loader {
+            sourceComponent: noteContent
+            TapHandler { onTapped: overlay.endPreview() }
+        }
+    }
+
+    Component {
+        id: noteContent
+        ColumnLayout {
+            RowLayout {
+                PlasmaComponents.Label { Layout.fillWidth: true; text: "Plasmatile"; opacity: 0.7 }
+                Kirigami.Icon { source: "window-close-symbolic"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth; opacity: 0.7 }
+            }
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: 2
+                Rectangle { width: parent.width * overlay.remaining; height: 2; color: Kirigami.Theme.highlightColor }
+            }
+            RowLayout {
+                spacing: Kirigami.Units.largeSpacing
+                ColumnLayout {
+                    spacing: 0
+                    PlasmaComponents.Label { Layout.fillWidth: true; text: i18nd(overlay.domain, "Sample notification"); font.bold: true; elide: Text.ElideRight }
+                    PlasmaComponents.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: i18nd(overlay.domain, "Drag me anywhere or click a point") }
+                }
+                Kirigami.Icon { source: "preferences-desktop-notification"; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
+            }
+        }
     }
 
     // background of a popup of the Plasma theme
@@ -197,28 +289,11 @@ Notifications.PlaceWindow {
                     maximumX: overlay.area.width - sample.width; maximumY: overlay.area.height - sample.height }
                 onPositionChanged: if (drag.active) { overlay.picked = null; overlay.moved = true }
             }
-            ColumnLayout {
+            Loader {
                 id: note
                 anchors { left: parent.left; right: parent.right; top: parent.top
                     leftMargin: sample.margins.left; rightMargin: sample.margins.right; topMargin: sample.margins.top }
-                RowLayout {
-                    PlasmaComponents.Label { Layout.fillWidth: true; text: "Plasmatile"; opacity: 0.7 }
-                    Kirigami.Icon { source: "window-close-symbolic"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth; opacity: 0.7 }
-                }
-                Item {
-                    Layout.fillWidth: true
-                    implicitHeight: 2
-                    Rectangle { width: parent.width * overlay.remaining; height: 2; color: Kirigami.Theme.highlightColor }
-                }
-                RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-                    ColumnLayout {
-                        spacing: 0
-                        PlasmaComponents.Label { Layout.fillWidth: true; text: i18nd(overlay.domain, "Sample notification"); font.bold: true; elide: Text.ElideRight }
-                        PlasmaComponents.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: i18nd(overlay.domain, "Drag me anywhere or click a point") }
-                    }
-                    Kirigami.Icon { source: "preferences-desktop-notification"; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
-                }
+                sourceComponent: noteContent
             }
         }
 
@@ -226,7 +301,8 @@ Notifications.PlaceWindow {
         Sheet {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(parent.height * (overlay.upwards ? 0.3 : 0.62) - height / 2)
+            // the upper edge stays where it is while the settings of an effect make the card higher or lower
+            y: Math.max(0, Math.min(parent.height - height - Kirigami.Units.gridUnit, Math.round(parent.height * (overlay.upwards ? 0.12 : 0.45))))
             width: form.implicitWidth + margins.left + margins.right + Kirigami.Units.gridUnit * 2
             height: form.implicitHeight + margins.top + margins.bottom + Kirigami.Units.gridUnit * 2
             Behavior on y { enabled: overlay.visible; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
@@ -264,15 +340,19 @@ Notifications.PlaceWindow {
                     PlasmaComponents.Label { text: i18nd(overlay.domain, "Animation") }
                     PlasmaComponents.ComboBox {
                         implicitWidth: Kirigami.Units.gridUnit * 11
-                        model: [i18nd(overlay.domain, "As set in KDE"), i18nd(overlay.domain, "Slide from the side"),
-                                i18nd(overlay.domain, "Slide from above"), i18nd(overlay.domain, "Slide from below"),
-                                i18nd(overlay.domain, "Fade only")]
-                        currentIndex: overlay.slide
-                        onActivated: i => { overlay.slide = i; overlay.preview() }
+                        model: overlay.kinds.map(k => k[1])
+                        currentIndex: Math.max(0, overlay.kinds.findIndex(k => k[0] === overlay.slide))
+                        onActivated: i => {
+                            const kind = overlay.kinds[i]
+                            if (kind[0] !== overlay.slide)
+                                overlay.slideTime = kind[2] || (overlay.usesEffect ? 300 : overlay.slideTime)
+                            overlay.slide = kind[0]
+                            overlay.preview()
+                        }
                     }
                     PlasmaComponents.SpinBox {
-                        // duration of the sliding, counted in tenths of a second
-                        enabled: overlay.slide > 0 && overlay.slide < 4
+                        // duration of the animation, counted in tenths of a second
+                        enabled: overlay.usesEffect || overlay.globals.isMove(overlay.slide)
                         from: 1
                         to: 50
                         value: Math.round(overlay.slideTime / 100)
@@ -280,13 +360,50 @@ Notifications.PlaceWindow {
                         valueFromText: (text, locale) => Math.round(parseFloat(text.replace(",", ".")) * 10) || value
                         onValueModified: { overlay.slideTime = value * 100; overlay.preview() }
                     }
-                    PlasmaComponents.Button { icon.name: "media-playback-start"; text: i18nd(overlay.domain, "Preview"); onClicked: overlay.preview() }
+                    PlasmaComponents.Button { icon.name: "media-playback-start"; text: i18nd(overlay.domain, "Preview"); enabled: !overlay.loading; onClicked: overlay.preview() }
+                    PlasmaComponents.Button {
+                        id: more
+                        visible: overlay.kind[3] === true
+                        checkable: true
+                        icon.name: checked ? "arrow-up" : "arrow-down"
+                        text: i18nd(overlay.domain, "Effect settings")
+                    }
                 }
-                PlasmaComponents.Label {
+                Flickable {
+                    id: scroll
+                    readonly property bool tooHigh: contentHeight > height + 1
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: options.implicitWidth
+                    // as high as the effect needs, but the buttons below stay on the screen
+                    Layout.preferredHeight: Math.min(options.implicitHeight, Math.max(Kirigami.Units.gridUnit * 6, overlay.area.height - Kirigami.Units.gridUnit * 18))
+                    visible: more.visible && more.checked && options.rows.length > 0
+                    contentWidth: width
+                    contentHeight: options.implicitHeight
+                    clip: tooHigh
+                    boundsBehavior: Flickable.StopAtBounds
+                    PlasmaComponents.ScrollBar.vertical: PlasmaComponents.ScrollBar { policy: scroll.tooHigh ? PlasmaComponents.ScrollBar.AlwaysOn : PlasmaComponents.ScrollBar.AlwaysOff }
+                    EffectOptions {
+                        id: options
+                        width: scroll.width - (scroll.tooHigh ? Kirigami.Units.gridUnit : 0)
+                        globals: overlay.globals
+                        domain: overlay.domain
+                        effect: overlay.usesEffect && overlay.kind[3] === true ? overlay.slide : ""
+                        onEdited: tryOut.restart()
+                    }
+                }
+                Timer { id: tryOut; interval: 400; onTriggered: if (overlay.usesEffect) overlay.preview() }
+                RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    opacity: 0.7
-                    text: i18nd(overlay.domain, "Then stays for %1 s (as set in KDE)",
-                                Number(overlay.stays / 1000).toLocaleString(Qt.locale(), "f", overlay.stays % 1000 ? 1 : 0))
+                    PlasmaComponents.Label { text: i18nd(overlay.domain, "Display time") }
+                    PlasmaComponents.SpinBox {
+                        from: 1
+                        to: 120
+                        value: Math.round(overlay.stays / 1000)
+                        textFromValue: (value, locale) => i18nd(overlay.domain, "%1 s", value)
+                        valueFromText: (text, locale) => parseInt(text) || value
+                        onValueModified: { overlay.endPreview(); overlay.stays = value * 1000 }
+                    }
+                    PlasmaComponents.Label { opacity: 0.7; text: i18nd(overlay.domain, "KDE's setting, for all monitors") }
                 }
                 Kirigami.Separator { Layout.fillWidth: true }
                 RowLayout {

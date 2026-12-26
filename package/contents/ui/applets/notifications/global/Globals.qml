@@ -168,35 +168,57 @@ QtObject {
     }
     onPlaceAtChanged: Qt.callLater(positionPopups)
     // Plasmatile: how popups come in, per screen. 0 = as set in KDE, 1 = slide from the side, 2 = from above,
-    // 3 = from below, 4 = fade only
+    // 3 = from below, 4 = fade only, a text = name of an installed KWin effect
     readonly property string slides: plasmoid ? plasmoid.configuration.toastSlide : ""
     readonly property string slideTimes: plasmoid ? plasmoid.configuration.toastSlideTime : ""
-    function slideFor(name) { return Number(entryFor(slides, name)) || 0 }
+    function slideFor(name) {
+        const kind = entryFor(slides, name);
+        return isNaN(Number(kind)) ? kind : Number(kind);
+    }
+    function isMove(kind) { return kind === 1 || kind === 2 || kind === 3 }
     function slideTimeFor(name) { return Number(entryFor(slideTimes, name)) || 300 }
     function setSlides(kinds, times) {
         const kind = withEntries(slides, kinds), time = withEntries(slideTimes, times);
         for (const h of hosts) { h.plasmoid.configuration.toastSlide = kind; h.plasmoid.configuration.toastSlideTime = time }
     }
+    // delete the copies of effects that no screen uses
+    function cleanEffects() {
+        runEffect("clean " + slides.split(";").map(e => e.split("=").pop()).filter(k => isNaN(Number(k))).join(" "));
+    }
     // of the screen the popups are on; -1 while the settings are not there yet
-    readonly property int slide: plasmoid ? slideFor(screenName(targetScreen)) : -1
+    readonly property var slide: plasmoid ? slideFor(screenName(targetScreen)) : -1
     readonly property int slideTime: slideTimeFor(screenName(targetScreen))
-    // KWin's "Sliding notifications" effect would slide over any own choice and knows no screens, so it follows
-    // the popups: off while their screen has an own choice, else back on if it was us who switched it off
-    onSlideChanged: {
-        if (slide < 0) {
-            return;
+    // KWin's effects know no screens, so they follow the popups: its "Sliding notifications" is off while their screen has
+    // an own choice (it would slide over it), and the chosen effect is on (tools/notification-effect.sh)
+    readonly property string effectWanted: slide === -1 ? "" : effectCommand(slide, slideTime)
+    onEffectWantedChanged: syncEffect()
+    function effectCommand(kind, time) {
+        return typeof kind === "string" ? "use " + kind + " " + time : kind > 0 ? "own" : "kde";
+    }
+    function syncEffect() {
+        if (effectWanted !== "") {
+            runEffect(effectWanted);
         }
-        const get = "kreadconfig6 --file kwinrc --group Plugins --key ", set = "kwriteconfig6 --file kwinrc --group Plugins --key ";
-        const effects = "busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects ";
-        kwin.connectSource(slide > 0
-            ? `[ "$(${get}slidingnotificationsEnabled --default true)" = true ] && ${set}slidingnotificationsEnabled false `
-                + `&& ${set}plasmatileSlidingOff true && ${effects}unloadEffect s slidingnotifications`
-            : `[ "$(${get}plasmatileSlidingOff)" = true ] && ${set}slidingnotificationsEnabled --delete x `
-                + `&& ${set}plasmatileSlidingOff --delete x && ${effects}loadEffect s slidingnotifications`);
+    }
+    // done: called with the output
+    function runEffect(command, done) {
+        const script = decodeURIComponent(Qt.resolvedUrl("../../../../tools/notification-effect.sh").toString().replace("file://", ""));
+        const source = `sh '${script}' ${command} # ${++kwin.count}`; // the number makes every call a new source
+        kwin.waiting[source] = done;
+        kwin.connectSource(source);
     }
     property var kwin: P5Support.DataSource {
+        property int count: 0
+        property var waiting: ({})
         engine: "executable"
-        onNewData: source => disconnectSource(source)
+        onNewData: (source, data) => {
+            const done = waiting[source];
+            delete waiting[source];
+            disconnectSource(source);
+            if (done) {
+                done(data.stdout);
+            }
+        }
     }
     // where a popup starts, relative to its place
     function slideFrom(kind, centerX, area) {
@@ -207,6 +229,11 @@ QtObject {
 
     // moving a sample popup with the mouse
     property bool placing: false
+    property rect placingScreen   // where it was asked for
+    function startPlacing(rect) {
+        placingScreen = rect;
+        placing = true;
+    }
     property Loader placer: Loader {
         active: globals.placing
         source: "../PlacePicker.qml"

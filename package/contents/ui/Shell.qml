@@ -721,7 +721,7 @@ Item {
         PlasmaCore.Action {
             text: i18n("Position of the notifications …")
             icon.name: "preferences-desktop-notification"
-            onTriggered: { root.popupOpen = false; NotifGlobals.Globals.placing = true }
+            onTriggered: { root.popupOpen = false; NotifGlobals.Globals.startPlacing(Plasmoid.containment.screenGeometry) }
         }
     ]
 

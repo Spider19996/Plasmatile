@@ -73,7 +73,7 @@ NotificationsApplet.NotificationWindow {
     // out the way it came, then "done" closes it; without an own animation at once
     function slideOut(done) {
         const g = NotifGlobals.Globals
-        if (g.slide < 1 || g.slide > 3 || !visible) {
+        if (!g.isMove(g.slide) || !visible) {
             done()
             return
         }

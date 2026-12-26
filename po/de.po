@@ -836,8 +836,26 @@ msgstr "Von unten"
 msgid "%1 s"
 msgstr "%1 s"
 
-msgid "Then stays for %1 s (as set in KDE)"
-msgstr "Bleibt dann %1 s (wie in KDE eingestellt)"
+msgid "Effect settings"
+msgstr "Effekt-Einstellungen"
+
+msgid "Default values"
+msgstr "Standardwerte"
+
+msgid "Hue"
+msgstr "Farbton"
+
+msgid "Saturation"
+msgstr "Sättigung"
+
+msgid "Opacity"
+msgstr "Deckkraft"
+
+msgid "Display time"
+msgstr "Anzeigedauer"
+
+msgid "KDE's setting, for all monitors"
+msgstr "KDE-Einstellung, für alle Monitore"
 
 msgid "Preview"
 msgstr "Vorschau"
