@@ -56,6 +56,49 @@ NotificationsApplet.NotificationWindow {
 
     visible: false
 
+    // Plasmatile: the place in the stack, and the way there while sliding in
+    property real homeX
+    property real homeY
+    property real slideX
+    property real slideY
+    x: homeX + slideX
+    y: homeY + slideY
+    function slideIn() {
+        const g = NotifGlobals.Globals
+        const from = g.slideFrom(g.slide, homeX + width / 2, g.screenRect)
+        slideX = from.x
+        slideY = from.y
+        slideAnimation.restart()
+    }
+    // out the way it came, then "done" closes it; without an own animation at once
+    function slideOut(done) {
+        const g = NotifGlobals.Globals
+        if (g.slide < 1 || g.slide > 3 || !visible) {
+            done()
+            return
+        }
+        if (leaveAnimation.running)
+            return
+        const to = g.slideFrom(g.slide, homeX + width / 2, g.screenRect)
+        slideAnimation.stop()
+        leaveX.to = to.x
+        leaveY.to = to.y
+        leaveAnimation.done = done
+        leaveAnimation.restart()
+    }
+    ParallelAnimation {
+        id: leaveAnimation
+        property var done
+        NumberAnimation { id: leaveX; target: notificationPopup; property: "slideX"; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.InCubic }
+        NumberAnimation { id: leaveY; target: notificationPopup; property: "slideY"; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.InCubic }
+        onFinished: done()
+    }
+    ParallelAnimation {
+        id: slideAnimation
+        NumberAnimation { target: notificationPopup; property: "slideX"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.OutCubic }
+        NumberAnimation { target: notificationPopup; property: "slideY"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.OutCubic }
+    }
+
     height: mainItem.implicitHeight + topPadding + bottomPadding
     width: mainItem.implicitWidth + leftPadding + rightPadding
 
@@ -158,7 +201,8 @@ NotificationsApplet.NotificationWindow {
                 id: timer
                 interval: notificationPopup.effectiveTimeout
                 running: {
-                    if (!notificationPopup.visible) {
+                    // Plasmatile: the time on screen only starts once the popup has arrived
+                    if (!notificationPopup.visible || slideAnimation.running || leaveAnimation.running) {
                         return false;
                     }
                     if (focusListener.containsMouse) {
@@ -177,11 +221,13 @@ NotificationsApplet.NotificationWindow {
                     return true;
                 }
                 onTriggered: {
-                    if (notificationPopup.dismissTimeout) {
-                        notificationPopup.modelInterface.dismissClicked();
-                    } else {
-                        notificationPopup.expired();
-                    }
+                    notificationPopup.slideOut(() => {
+                        if (notificationPopup.dismissTimeout) {
+                            notificationPopup.modelInterface.dismissClicked();
+                        } else {
+                            notificationPopup.expired();
+                        }
+                    });
                 }
             }
 

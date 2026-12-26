@@ -18,7 +18,7 @@ qt_policy(SET QTP0001 NEW)
 qt_add_qml_module(plasmatile_notifications
     URI io.github.spider.plasmatile.notifications
     VERSION 1.0
-    SOURCES draghelper.cpp draghelper.h fileinfo.cpp fileinfo.h filemenu.cpp filemenu.h thumbnailer.cpp thumbnailer.h jobaggregator.cpp jobaggregator.h notificationwindow.cpp notificationwindow.h inputdisabler.h globalshortcuts.cpp globalshortcuts.h
+    SOURCES draghelper.cpp draghelper.h fileinfo.cpp fileinfo.h filemenu.cpp filemenu.h thumbnailer.cpp thumbnailer.h jobaggregator.cpp jobaggregator.h notificationwindow.cpp notificationwindow.h placewindow.h inputdisabler.h globalshortcuts.cpp globalshortcuts.h
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out/notifications
     NO_PLUGIN_OPTIONAL)
 target_include_directories(plasmatile_notifications PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})

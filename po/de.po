@@ -781,3 +781,66 @@ msgstr "%1 Befehle in einer Minute ausgeführt"
 
 msgid "A command took %1 ms: %2"
 msgstr "Ein Befehl brauchte %1 ms: %2"
+
+msgid "The original notifications widget is set up and shows the popups; this setting has no effect."
+msgstr "Das originale Benachrichtigungs-Widget ist eingerichtet und zeigt die Popups; diese Einstellung hat keine Wirkung."
+
+msgid "%1 % from the left, %2 % from the top"
+msgstr "%1 % von links, %2 % von oben"
+
+msgid "Sample notification"
+msgstr "Beispiel-Benachrichtigung"
+
+msgid "Apply"
+msgstr "Übernehmen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Drag me anywhere or click a point"
+msgstr "Zieh mich irgendwohin oder klicke einen Punkt an"
+
+msgid "Position as set in KDE"
+msgstr "Position wie in KDE eingestellt"
+
+msgid "Position of the notifications …"
+msgstr "Position der Benachrichtigungen …"
+
+msgid "Copy log"
+msgstr "Protokoll kopieren"
+
+msgid "Clear log"
+msgstr "Protokoll leeren"
+
+msgid "Notification popups"
+msgstr "Benachrichtigungs-Popups"
+
+msgid "This is what your notifications will look like."
+msgstr "So sehen deine Benachrichtigungen aus."
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "Fade only"
+msgstr "Nur einblenden"
+
+msgid "As set in KDE"
+msgstr "Wie in KDE eingestellt"
+
+msgid "Slide from the side"
+msgstr "Von der Seite"
+
+msgid "Slide from above"
+msgstr "Von oben"
+
+msgid "Slide from below"
+msgstr "Von unten"
+
+msgid "%1 s"
+msgstr "%1 s"
+
+msgid "Then stays for %1 s (as set in KDE)"
+msgstr "Bleibt dann %1 s (wie in KDE eingestellt)"
+
+msgid "Preview"
+msgstr "Vorschau"

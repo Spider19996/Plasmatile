@@ -13,6 +13,7 @@ import QtQml
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.clock
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 
 import org.kde.notificationmanager as NotificationManager
 import org.kde.taskmanager as TaskManager
@@ -119,6 +120,98 @@ QtObject {
     property var plasmoidItem: anchorItem
     property var plasmoid: hostPlasmoid
 
+    // Plasmatile: own place of the popups per screen, "DP-1=x,y;DP-2=x,y" with fractions of the free room (0 = left/top
+    // edge distance, 1 = right/bottom); a screen that is not listed: as set in KDE. The same on all panels
+    readonly property string places: plasmoid ? plasmoid.configuration.toastPlace : ""
+    function screenName(rect) {
+        const s = Array.from(Qt.application.screens).find(s => s.virtualX === rect.x && s.virtualY === rect.y);
+        return s ? s.name : "";
+    }
+    // settings per screen are "name=value;..."; a value without a name counts for all screens
+    function entryFor(stored, name) {
+        if (stored.indexOf("=") < 0) {
+            return stored;
+        }
+        const entry = stored.split(";").find(e => e.startsWith(name + "="));
+        return entry ? entry.slice(name.length + 1) : "";
+    }
+    // changed: {screen name: value, "" = default}; the other screens keep theirs
+    function withEntries(stored, changed) {
+        const names = Array.from(Qt.application.screens).map(s => s.name);
+        for (const e of stored.split(";")) {
+            const name = e.split("=")[0];
+            if (e.indexOf("=") > 0 && names.indexOf(name) < 0) {
+                names.push(name); // a screen that is not connected at the moment
+            }
+        }
+        return names.map(n => [n, String(n in changed ? changed[n] : entryFor(stored, n))])
+            .filter(p => p[1] !== "").map(p => p.join("=")).join(";");
+    }
+    function placeFor(name) { return entryFor(places, name) }
+    function setPlaces(changed) {
+        const value = withEntries(places, changed);
+        for (const h of hosts) h.plasmoid.configuration.toastPlace = value;
+    }
+    // free area of a screen: without the panels, if one of ours tells them
+    function areaOf(rect) {
+        const host = hosts.find(h => h.plasmoid.containment && sameScreen(h.plasmoid.containment.screenGeometry, rect));
+        if (!host) {
+            return rect;
+        }
+        const free = host.plasmoid.containment.availableScreenRect;
+        return Qt.rect(rect.x + free.x, rect.y + free.y, free.width, free.height);
+    }
+    readonly property string place: Kirigami.Settings.isMobile ? "" : placeFor(screenName(targetScreen))
+    readonly property var placeAt: {
+        const p = place.split(",").map(Number);
+        return place !== "" && p.length === 2 && p.every(isFinite) ? Qt.point(p[0], p[1]) : null;
+    }
+    onPlaceAtChanged: Qt.callLater(positionPopups)
+    // Plasmatile: how popups come in, per screen. 0 = as set in KDE, 1 = slide from the side, 2 = from above,
+    // 3 = from below, 4 = fade only
+    readonly property string slides: plasmoid ? plasmoid.configuration.toastSlide : ""
+    readonly property string slideTimes: plasmoid ? plasmoid.configuration.toastSlideTime : ""
+    function slideFor(name) { return Number(entryFor(slides, name)) || 0 }
+    function slideTimeFor(name) { return Number(entryFor(slideTimes, name)) || 300 }
+    function setSlides(kinds, times) {
+        const kind = withEntries(slides, kinds), time = withEntries(slideTimes, times);
+        for (const h of hosts) { h.plasmoid.configuration.toastSlide = kind; h.plasmoid.configuration.toastSlideTime = time }
+    }
+    // of the screen the popups are on; -1 while the settings are not there yet
+    readonly property int slide: plasmoid ? slideFor(screenName(targetScreen)) : -1
+    readonly property int slideTime: slideTimeFor(screenName(targetScreen))
+    // KWin's "Sliding notifications" effect would slide over any own choice and knows no screens, so it follows
+    // the popups: off while their screen has an own choice, else back on if it was us who switched it off
+    onSlideChanged: {
+        if (slide < 0) {
+            return;
+        }
+        const get = "kreadconfig6 --file kwinrc --group Plugins --key ", set = "kwriteconfig6 --file kwinrc --group Plugins --key ";
+        const effects = "busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects ";
+        kwin.connectSource(slide > 0
+            ? `[ "$(${get}slidingnotificationsEnabled --default true)" = true ] && ${set}slidingnotificationsEnabled false `
+                + `&& ${set}plasmatileSlidingOff true && ${effects}unloadEffect s slidingnotifications`
+            : `[ "$(${get}plasmatileSlidingOff)" = true ] && ${set}slidingnotificationsEnabled --delete x `
+                + `&& ${set}plasmatileSlidingOff --delete x && ${effects}loadEffect s slidingnotifications`);
+    }
+    property var kwin: P5Support.DataSource {
+        engine: "executable"
+        onNewData: source => disconnectSource(source)
+    }
+    // where a popup starts, relative to its place
+    function slideFrom(kind, centerX, area) {
+        const way = Kirigami.Units.gridUnit * 6;
+        return Qt.point(kind === 1 ? (centerX < area.x + area.width / 2 ? -way : way) : 0,
+                        kind === 2 ? -way : kind === 3 ? way : 0);
+    }
+
+    // moving a sample popup with the mouse
+    property bool placing: false
+    property Loader placer: Loader {
+        active: globals.placing
+        source: "../PlacePicker.qml"
+    }
+
     // all notification plasmoids
     property var plasmoidItems: []
 
@@ -127,6 +220,11 @@ QtObject {
         // align it to top center
         if (Kirigami.Settings.isMobile) {
             return Qt.AlignTop | Qt.AlignHCenter;
+        }
+
+        if (placeAt) {
+            return (placeAt.y <= 0.5 ? Qt.AlignTop : Qt.AlignBottom)
+                | (placeAt.x === 0.5 ? Qt.AlignHCenter : placeAt.x < 0.5 ? Qt.AlignLeft : Qt.AlignRight);
         }
 
         switch (notificationSettings.popupPosition) {
@@ -192,7 +290,7 @@ QtObject {
 
         // When no explicit screen corner is configured,
         // restrict notification popup position by horizontal panel width
-        if (visualParent && notificationSettings.popupPosition === NotificationManager.Settings.CloseToWidget
+        if (visualParent && !placeAt && notificationSettings.popupPosition === NotificationManager.Settings.CloseToWidget
             && plasmoid.formFactor === PlasmaCore.Types.Horizontal) {
             const visualParentWindow = visualParent.Window.window;
             if (visualParentWindow) {
@@ -368,6 +466,16 @@ QtObject {
                 && rect2.y < rect1.y + rect1.height;
     }
 
+    // Fraction -> coordinate and back; dragging may go closer to the edge than the usual distance (below 0, above 1)
+    function placed(fraction, start, length, size) {
+        const at = start + popupEdgeDistance + fraction * (length - 2 * popupEdgeDistance - size);
+        return Math.round(Math.max(start, Math.min(start + length - size, at)));
+    }
+    function fractionOf(at, start, length, size) {
+        const room = length - 2 * popupEdgeDistance - size;
+        return room > 0 ? Math.round((at - start - popupEdgeDistance) / room * 10000) / 10000 : 0;
+    }
+
     function positionPopups() {
         if (!plasmoid) {
             return;
@@ -419,6 +527,15 @@ QtObject {
         } else {
             y += popupEdgeDistance;
         }
+        // Own place: the first popup sits there, the others follow away from the nearer edge
+        const own = globals.placeAt;
+        const firstPopup = popupInstantiator.objectAt(0);
+        if (own && firstPopup) {
+            y = placed(own.y, screenRect.y, screenRect.height, firstPopup.height);
+            if (effectivePopupLocation & Qt.AlignBottom) {
+                y += firstPopup.height;
+            }
+        }
 
         for (var i = 0; i < popupInstantiator.count; ++i) {
             let popup = popupInstantiator.objectAt(i);
@@ -432,31 +549,33 @@ QtObject {
 
             // If available screen rect is narrower than the popup, center it in the available rect
             if (screenRect.width < popup.width || effectivePopupLocation & Qt.AlignHCenter) {
-                popup.x = screenRect.x + (screenRect.width - popup.width) / 2
+                popup.homeX = screenRect.x + (screenRect.width - popup.width) / 2
+            } else if (own) {
+                popup.homeX = placed(own.x, screenRect.x, screenRect.width, popup.width);
             } else if (effectivePopupLocation & Qt.AlignLeft) {
-                popup.x = leftMostX;
+                popup.homeX = leftMostX;
             } else if (effectivePopupLocation & Qt.AlignRight) {
-                popup.x = rightMostX;
+                popup.homeX = rightMostX;
             }
 
             if (effectivePopupLocation & Qt.AlignTop) {
                 // We want to calculate the new position based on its original target position to avoid positioning it and then
                 // positioning it again, hence the temporary Qt.rect with explicit "y" and not just the popup as a whole
                 if (obstructingDialog && obstructingDialog.visible
-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
+                        && rectIntersect(obstructingDialog, Qt.rect(popup.homeX, y, popup.width, popup.height))) {
                     y = obstructingDialog.y + obstructingDialog.height + popupEdgeDistance;
                 }
-                popup.y = y;
+                popup.homeY = y;
                 // If the popup isn't ready yet, ignore its occupied space for now.
                 // We'll reposition everything in onHeightChanged eventually.
                 y += popup.height + (popup.height > 0 ? popupSpacing : 0);
             } else {
                 y -= popup.height;
                 if (obstructingDialog && obstructingDialog.visible
-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
+                        && rectIntersect(obstructingDialog, Qt.rect(popup.homeX, y, popup.width, popup.height))) {
                     y = obstructingDialog.y - popup.height - popupEdgeDistance;
                 }
-                popup.y = y;
+                popup.homeY = y;
                 if (popup.height > 0) {
                     y -= popupSpacing;
                 }
@@ -465,10 +584,12 @@ QtObject {
             // don't let notifications take more than popupMaximumScreenFill of the screen
             var visible = true;
             if (i > 0) { // however always show at least one popup
-                if (effectivePopupLocation & Qt.AlignTop) {
-                    visible = (popup.y + popup.height < screenRect.y + (screenRect.height * popupMaximumScreenFill));
+                if (own) {
+                    visible = popup.homeY >= screenRect.y && popup.homeY + popup.height <= screenRect.y + screenRect.height;
+                } else if (effectivePopupLocation & Qt.AlignTop) {
+                    visible = (popup.homeY + popup.height < screenRect.y + (screenRect.height * popupMaximumScreenFill));
                 } else {
-                    visible = (popup.y > screenRect.y + (screenRect.height * (1 - popupMaximumScreenFill)));
+                    visible = (popup.homeY > screenRect.y + (screenRect.height * (1 - popupMaximumScreenFill)));
                 }
             }
 
@@ -641,7 +762,7 @@ QtObject {
                 replySubmitButtonIconName: popup.replySubmitButtonIconName
 
                 // explicit close, even when resident
-                onCloseClicked: globals.popupNotificationsModel.close(globals.popupNotificationsModel.index(index, 0))
+                onCloseClicked: popup.slideOut(() => globals.popupNotificationsModel.close(globals.popupNotificationsModel.index(index, 0)))
                 onDismissClicked: model.dismissed = true
                 onConfigureClicked: globals.popupNotificationsModel.configure(globals.popupNotificationsModel.index(index, 0))
                 onDefaultActionInvoked: {
@@ -772,6 +893,7 @@ QtObject {
         }
         onObjectAdded: (index, object) => {
             globals.positionPopups();
+            object.slideIn();
             object.visible = true;
             globals.popupNotificationsModel.playSoundHint(globals.popupNotificationsModel.index(index, 0));
         }

@@ -711,12 +711,17 @@ Item {
 
     PopupView { id: popup; root: root.self }
 
-    // Right-click menu (arrow/panel): unlock the arrangement
+    // Right-click menu (arrow/panel): unlock the arrangement, place the notification popups
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: root.unlocked ? i18n("Lock arrangement") : i18n("Unlock arrangement")
             icon.name: root.unlocked ? "object-locked" : "object-unlocked"
             onTriggered: { root.unlocked = !root.unlocked; if (root.unlocked) { root.activeApplet = null; root.popupOpen = true } }
+        },
+        PlasmaCore.Action {
+            text: i18n("Position of the notifications …")
+            icon.name: "preferences-desktop-notification"
+            onTriggered: { root.popupOpen = false; NotifGlobals.Globals.placing = true }
         }
     ]
 

@@ -14,10 +14,19 @@ KCM.SimpleKCM {
     property var events: []
     property var errors: []
 
-    readonly property string command: "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/plasmatile\"; cat \"$d/status\" 2>/dev/null; echo ---; "
-        + "tail -n 8 \"$d/events\" 2>/dev/null; echo ---; journalctl --user -u plasma-plasmashell -b --since -1h -o cat 2>/dev/null "
+    // errors come from the system journal, which cannot be emptied: clearing remembers the time and hides older ones
+    readonly property string dir: "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/plasmatile\"; "
+    readonly property string command: dir + "cat \"$d/status\" 2>/dev/null; echo ---; "
+        + "tail -n 8 \"$d/events\" 2>/dev/null; echo ---; s=$(($(date +%s)-3600)); c=$(cat \"$d/cleared\" 2>/dev/null); [ \"${c:-0}\" -gt $s ] && s=$c; journalctl --user -u plasma-plasmashell -b --since @$s -o cat 2>/dev/null "
         + "| grep -F io.github.spider.plasmatile | grep -E 'Error|Binding loop|is not ' | sort -u | tail -n 5"
     function read() { source.connectSource(command) }
+    function clearLog() { source.connectSource(dir + "mkdir -p \"$d\"; rm -f \"$d/events\"; date +%s > \"$d/cleared\"; " + command) }
+    function copyLog() {
+        clipboard.text = [i18n("Last minute"), last.text, "", i18n("Recorded problems"), problems.text, "",
+                          i18n("Plasmatile errors in the last hour"), failures.text].join("\n")
+        clipboard.selectAll(); clipboard.copy()
+    }
+    TextEdit { id: clipboard; visible: false }
     P5Support.DataSource {
         id: source
         engine: "executable"
@@ -51,7 +60,8 @@ KCM.SimpleKCM {
             text: i18n("Checks once per second whether Plasma is stuck and once per minute how much processor time it uses. Nothing leaves this computer.")
         }
         Kirigami.Heading { level: 4; text: i18n("Last minute"); Layout.topMargin: Kirigami.Units.largeSpacing }
-        QQC2.Label {
+        Kirigami.SelectableLabel {
+            id: last
             Layout.fillWidth: true; wrapMode: Text.Wrap
             readonly property var v: page.values
             text: v.updated === undefined ? i18n("No values yet: the first ones appear after about a minute.")
@@ -61,14 +71,21 @@ KCM.SimpleKCM {
                    i18n("Plasmatile: %1 rebuilds, %2 commands, slowest %3 ms", v.rebuilds, v.commands, v.slowest)].join("\n")
         }
         Kirigami.Heading { level: 4; text: i18n("Recorded problems"); Layout.topMargin: Kirigami.Units.largeSpacing }
-        QQC2.Label {
-            Layout.fillWidth: true; wrapMode: Text.Wrap
+        QQC2.TextArea {
+            id: problems
+            Layout.fillWidth: true; readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
             text: page.events.length ? page.events.map(page.event).join("\n") : i18n("None")
         }
         Kirigami.Heading { level: 4; text: i18n("Plasmatile errors in the last hour"); Layout.topMargin: Kirigami.Units.largeSpacing }
         QQC2.TextArea {
-            Layout.fillWidth: true; readOnly: true; wrapMode: TextEdit.Wrap
+            id: failures
+            Layout.fillWidth: true; readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
             text: page.errors.length ? page.errors.join("\n") : i18n("None")
+        }
+        RowLayout {
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            QQC2.Button { icon.name: "edit-copy"; text: i18n("Copy log"); onClicked: page.copyLog() }
+            QQC2.Button { icon.name: "edit-clear-history"; text: i18n("Clear log"); onClicked: page.clearLog() }
         }
     }
 }
