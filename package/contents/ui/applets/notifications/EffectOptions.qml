@@ -16,10 +16,16 @@ ColumnLayout {
     enabled: shown === effect
     signal edited()
 
-    property var rows: []       // [{ label, fields: [{ key, kind, text, from, to, step, decimals, alpha, usual }] }]
+    property var rows: []       // [{ label, fields: [{ key, kind, text (QComboBox: its choices), from, to, step, decimals, alpha, usual }] }]
     property var values: ({})   // of the effect shown
     property var changed: ({})  // effect → key → value
     property var before: ({})
+    // texts of Plasmatile's own effects and of KWin's "Scale"; all others come translated
+    readonly property var known: ({ "Direction": i18nd(domain, "Direction"), "Edge": i18nd(domain, "Edge"), "Angle": i18nd(domain, "Angle"), "Block size": i18nd(domain, "Block size"),
+        "Nearest edge": i18nd(domain, "Nearest edge"), "Up": i18nd(domain, "Up"), "Down": i18nd(domain, "Down"), "Top": i18nd(domain, "Top"), "Bottom": i18nd(domain, "Bottom"),
+        "Left": i18nd(domain, "Left"), "Right": i18nd(domain, "Right"),
+        "Window open scale:": i18nd(domain, "Size when appearing"), "Window close scale:": i18nd(domain, "Size when disappearing") })
+    function translated(text) { return known[text] || text }
     property string colorKey    // colour being edited
 
     onEffectChanged: {
@@ -38,7 +44,7 @@ ColumnLayout {
             if (f.length !== 12)
                 continue
             if (!row || last !== f[2])
-                found.push(row = { label: f[1], fields: [] })
+                found.push(row = { label: translated(f[1]), fields: [] })
             last = f[2]
             // what Qt Designer leaves out are the defaults of the field
             const decimals = f[4] === "QDoubleSpinBox" ? (f[8] === "" ? 2 : Number(f[8])) : 0
@@ -108,9 +114,9 @@ ColumnLayout {
                         required property var modelData
                         readonly property string value: options.values[modelData.key] ?? ""
                         Layout.preferredWidth: modelData.kind === "KColorButton" ? Kirigami.Units.gridUnit * (line.modelData.fields.length > 1 ? 1.4 : 3)
-                            : modelData.kind === "QCheckBox" ? -1 : Kirigami.Units.gridUnit * 6
+                            : modelData.kind === "QCheckBox" ? -1 : Kirigami.Units.gridUnit * (modelData.kind === "QComboBox" ? 9 : 6)
                         Layout.fillWidth: modelData.kind === "QCheckBox"
-                        sourceComponent: modelData.kind === "KColorButton" ? swatch : modelData.kind === "QCheckBox" ? tick : number
+                        sourceComponent: modelData.kind === "KColorButton" ? swatch : modelData.kind === "QCheckBox" ? tick : modelData.kind === "QComboBox" ? choice : number
                         Component {
                             id: number
                             PlasmaComponents.SpinBox {
@@ -122,6 +128,15 @@ ColumnLayout {
                                 textFromValue: (value, locale) => Number(value / unit).toLocaleString(locale, "f", field.modelData.decimals)
                                 valueFromText: (text, locale) => { const v = parseFloat(text.replace(",", ".")); return isNaN(v) ? value : Math.round(v * unit) }
                                 onValueModified: options.change({ [field.modelData.key]: String(value / unit) })
+                                Accessible.name: line.modelData.label
+                            }
+                        }
+                        Component {
+                            id: choice
+                            PlasmaComponents.ComboBox {
+                                model: field.modelData.text.split(";").map(options.translated)
+                                currentIndex: Number(field.value)
+                                onActivated: i => options.change({ [field.modelData.key]: String(i) })
                                 Accessible.name: line.modelData.label
                             }
                         }

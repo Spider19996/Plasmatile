@@ -168,18 +168,28 @@ QtObject {
     }
     onPlaceAtChanged: Qt.callLater(positionPopups)
     // Plasmatile: how popups come in, per screen. 0 = as set in KDE, 1 = slide from the side, 2 = from above,
-    // 3 = from below, 4 = fade only, a text = name of an installed KWin effect
+    // 3 = from below, 4 = fade only, 5 = from the left, 6 = from the right, a text = name of an installed KWin effect
     readonly property string slides: plasmoid ? plasmoid.configuration.toastSlide : ""
     readonly property string slideTimes: plasmoid ? plasmoid.configuration.toastSlideTime : ""
     function slideFor(name) {
         const kind = entryFor(slides, name);
         return isNaN(Number(kind)) ? kind : Number(kind);
     }
-    function isMove(kind) { return kind === 1 || kind === 2 || kind === 3 }
+    function isMove(kind) { return [1, 2, 3, 5, 6].indexOf(kind) >= 0 }
+    // speed while sliding: [coming in, leaving]
+    readonly property var curves: [[Easing.OutCubic, Easing.InCubic], [Easing.InCubic, Easing.InCubic], [Easing.InOutCubic, Easing.InOutCubic],
+        [Easing.Linear, Easing.Linear], [Easing.OutBack, Easing.InBack], [Easing.OutElastic, Easing.InBack], [Easing.OutBounce, Easing.InCubic]]
+    readonly property string slideCurves: plasmoid ? plasmoid.configuration.toastSlideCurve : ""
+    function slideCurveFor(name) { const c = Number(entryFor(slideCurves, name)); return curves[c] ? c : 0 }
+    readonly property var slideCurve: curves[slideCurveFor(screenName(targetScreen))]
     function slideTimeFor(name) { return Number(entryFor(slideTimes, name)) || 300 }
-    function setSlides(kinds, times) {
-        const kind = withEntries(slides, kinds), time = withEntries(slideTimes, times);
-        for (const h of hosts) { h.plasmoid.configuration.toastSlide = kind; h.plasmoid.configuration.toastSlideTime = time }
+    function setSlides(kinds, times, bends) {
+        const kind = withEntries(slides, kinds), time = withEntries(slideTimes, times), curve = withEntries(slideCurves, bends);
+        for (const h of hosts) {
+            h.plasmoid.configuration.toastSlide = kind;
+            h.plasmoid.configuration.toastSlideTime = time;
+            h.plasmoid.configuration.toastSlideCurve = curve;
+        }
     }
     // delete the copies of effects that no screen uses
     function cleanEffects() {
@@ -223,7 +233,7 @@ QtObject {
     // where a popup starts, relative to its place
     function slideFrom(kind, centerX, area) {
         const way = Kirigami.Units.gridUnit * 6;
-        return Qt.point(kind === 1 ? (centerX < area.x + area.width / 2 ? -way : way) : 0,
+        return Qt.point(kind === 1 ? (centerX < area.x + area.width / 2 ? -way : way) : kind === 5 ? -way : kind === 6 ? way : 0,
                         kind === 2 ? -way : kind === 3 ? way : 0);
     }
 

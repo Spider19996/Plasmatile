@@ -824,15 +824,6 @@ msgstr "Nur einblenden"
 msgid "As set in KDE"
 msgstr "Wie in KDE eingestellt"
 
-msgid "Slide from the side"
-msgstr "Von der Seite"
-
-msgid "Slide from above"
-msgstr "Von oben"
-
-msgid "Slide from below"
-msgstr "Von unten"
-
 msgid "%1 s"
 msgstr "%1 s"
 
@@ -859,3 +850,99 @@ msgstr "KDE-Einstellung, für alle Monitore"
 
 msgid "Preview"
 msgstr "Vorschau"
+
+msgid "Slide"
+msgstr "Gleiten"
+
+msgid "From the nearer side"
+msgstr "Von der näheren Seite"
+
+msgid "From the left"
+msgstr "Von links"
+
+msgid "From the right"
+msgstr "Von rechts"
+
+msgid "From above"
+msgstr "Von oben"
+
+msgid "From below"
+msgstr "Von unten"
+
+msgid "Slowing down"
+msgstr "Sanft abbremsend"
+
+msgid "Speeding up"
+msgstr "Beschleunigend"
+
+msgid "Speeding up, then slowing down"
+msgstr "Beschleunigen, dann abbremsen"
+
+msgid "Steady"
+msgstr "Gleichmäßig"
+
+msgid "Overshooting"
+msgstr "Überschwingend"
+
+msgid "Springy"
+msgstr "Federnd"
+
+msgid "Bouncing"
+msgstr "Aufprallend"
+
+msgid "Scale"
+msgstr "Skalieren"
+
+msgid "Tilt"
+msgstr "Kippen"
+
+msgid "Sheet"
+msgstr "Blatt"
+
+msgid "Squash"
+msgstr "Quetschen"
+
+msgid "Magic lamp"
+msgstr "Wunderlampe"
+
+msgid "Fall apart"
+msgstr "Auseinanderfallen"
+
+msgid "Direction and speed"
+msgstr "Richtung und Tempo"
+
+msgid "Direction"
+msgstr "Richtung"
+
+msgid "Speed"
+msgstr "Tempo"
+
+msgid "Edge"
+msgstr "Kante"
+
+msgid "Angle"
+msgstr "Winkel"
+
+msgid "Block size"
+msgstr "Größe der Stücke"
+
+msgid "Nearest edge"
+msgstr "Nächster Rand"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Size when appearing"
+msgstr "Größe beim Erscheinen"
+
+msgid "Size when disappearing"
+msgstr "Größe beim Verschwinden"

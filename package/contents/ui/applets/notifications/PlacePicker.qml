@@ -27,12 +27,23 @@ Notifications.PlaceWindow {
     readonly property bool usesEffect: typeof slide === "string"
     // choices of the animation: [value, text, usual duration, brings settings]
     property var effects: []
-    readonly property var kinds: [[0, i18nd(domain, "As set in KDE")], [1, i18nd(domain, "Slide from the side")],
-        [2, i18nd(domain, "Slide from above")], [3, i18nd(domain, "Slide from below")], [4, i18nd(domain, "Fade only")]].concat(effects)
-    readonly property var kind: kinds.find(k => k[0] === slide) || kinds[0]
+    readonly property var kinds: [[0, i18nd(domain, "As set in KDE")], [1, i18nd(domain, "Slide"), 0, true], [4, i18nd(domain, "Fade only")]].concat(effects)
+    readonly property int kindIndex: Math.max(0, kinds.findIndex(k => k[0] === (moves ? 1 : slide)))
+    readonly property var kind: kinds[kindIndex]
+    readonly property bool moves: globals.isMove(slide)
+    readonly property var directions: [[1, i18nd(domain, "From the nearer side")], [5, i18nd(domain, "From the left")], [6, i18nd(domain, "From the right")],
+        [2, i18nd(domain, "From above")], [3, i18nd(domain, "From below")]]
+    // same order as "curves" in Globals
+    readonly property var motions: [i18nd(domain, "Slowing down"), i18nd(domain, "Speeding up"), i18nd(domain, "Speeding up, then slowing down"), i18nd(domain, "Steady"),
+        i18nd(domain, "Overshooting"), i18nd(domain, "Springy"), i18nd(domain, "Bouncing")]
+    // the animations of KWin itself come first; the names of all others are their own
+    readonly property var known: ({ scale: i18nd(domain, "Scale"), kde_tilt: i18nd(domain, "Tilt"), kde_sheet: i18nd(domain, "Sheet"),
+        kde_squash: i18nd(domain, "Squash"), kde_lamp: i18nd(domain, "Magic lamp"), kde_fallapart: i18nd(domain, "Fall apart") })
     property int slideTime: 300
     property var chosenSlide: ({})
     property var chosenTime: ({})
+    property int curve: 0
+    property var chosenCurve: ({})
     property var picked: null   // exact fractions of the chosen fixed point; null after dragging
     readonly property bool upwards: sample.y + sample.height / 2 > area.height / 2   // further popups stack this way
 
@@ -49,10 +60,13 @@ Notifications.PlaceWindow {
         moved = false
         slide = screenName in chosenSlide ? chosenSlide[screenName] : globals.slideFor(screenName)
         slideTime = screenName in chosenTime ? chosenTime[screenName] : globals.slideTimeFor(screenName)
+        curve = screenName in chosenCurve ? chosenCurve[screenName] : globals.slideCurveFor(screenName)
     }
+    function order(id) { const i = Object.keys(known).indexOf(id); return i < 0 ? 99 : i }
     function keep() {
         chosenSlide[screenName] = slide
         chosenTime[screenName] = slideTime
+        chosenCurve[screenName] = curve
         if (moved)
             chosen[screenName] = picked ? picked.x + "," + picked.y : globals.fractionOf(sample.x, 0, area.width, sample.width) + ","
                 + globals.fractionOf(sample.y, 0, area.height, sample.height)
@@ -121,7 +135,7 @@ Notifications.PlaceWindow {
         if (apply) {
             keep()
             globals.setPlaces(chosen)
-            globals.setSlides(chosenSlide, chosenTime)
+            globals.setSlides(chosenSlide, chosenTime, chosenCurve)
             if (stays !== globals.notificationSettings.popupTimeout) {
                 globals.notificationSettings.popupTimeout = stays
                 globals.notificationSettings.save()
@@ -143,7 +157,8 @@ Notifications.PlaceWindow {
         load()
         stays = globals.notificationSettings.popupTimeout
         globals.runEffect("list", out => effects = out.trim().split("\n").filter(l => l !== "").map(l => l.split("\t"))
-            .map(e => [e[0], e[1].replace(/ \[.*\]$/, ""), Number(e[2]), e[3] === "1"]))
+            .map(e => [e[0], known[e[0]] || e[1].replace(/ \[.*\]$/, ""), Number(e[2]), e[3] === "1"])
+            .sort((a, b) => order(a[0]) - order(b[0]) || a[1].localeCompare(b[1])))
         visible = true
         requestActivate()
     }
@@ -151,14 +166,14 @@ Notifications.PlaceWindow {
     SequentialAnimation {
         id: show
         ParallelAnimation {
-            NumberAnimation { target: move; properties: "x,y"; to: 0; duration: overlay.slideTime; easing.type: Easing.OutCubic }
+            NumberAnimation { target: move; properties: "x,y"; to: 0; duration: overlay.slideTime; easing.type: overlay.globals.curves[overlay.curve][0] }
             NumberAnimation { target: sample; property: "opacity"; from: 0; to: 1; duration: 150 }
         }
         NumberAnimation { target: overlay; property: "remaining"; from: 1; to: 0; duration: overlay.stays }
         // out the way it came
         ParallelAnimation {
-            NumberAnimation { target: move; property: "x"; to: overlay.away.x; duration: overlay.globals.isMove(overlay.slide) ? overlay.slideTime : 0; easing.type: Easing.InCubic }
-            NumberAnimation { target: move; property: "y"; to: overlay.away.y; duration: overlay.globals.isMove(overlay.slide) ? overlay.slideTime : 0; easing.type: Easing.InCubic }
+            NumberAnimation { target: move; property: "x"; to: overlay.away.x; duration: overlay.moves ? overlay.slideTime : 0; easing.type: overlay.globals.curves[overlay.curve][1] }
+            NumberAnimation { target: move; property: "y"; to: overlay.away.y; duration: overlay.moves ? overlay.slideTime : 0; easing.type: overlay.globals.curves[overlay.curve][1] }
         }
         NumberAnimation { target: sample; property: "opacity"; to: 0; duration: 600 }
         PauseAnimation { duration: 500 }
@@ -341,18 +356,19 @@ Notifications.PlaceWindow {
                     PlasmaComponents.ComboBox {
                         implicitWidth: Kirigami.Units.gridUnit * 11
                         model: overlay.kinds.map(k => k[1])
-                        currentIndex: Math.max(0, overlay.kinds.findIndex(k => k[0] === overlay.slide))
+                        currentIndex: overlay.kindIndex
                         onActivated: i => {
                             const kind = overlay.kinds[i]
-                            if (kind[0] !== overlay.slide)
-                                overlay.slideTime = kind[2] || (overlay.usesEffect ? 300 : overlay.slideTime)
+                            if (i === overlay.kindIndex)
+                                return overlay.preview()
+                            overlay.slideTime = kind[2] || (overlay.usesEffect ? 300 : overlay.slideTime)
                             overlay.slide = kind[0]
                             overlay.preview()
                         }
                     }
                     PlasmaComponents.SpinBox {
                         // duration of the animation, counted in tenths of a second
-                        enabled: overlay.usesEffect || overlay.globals.isMove(overlay.slide)
+                        enabled: overlay.usesEffect || overlay.moves
                         from: 1
                         to: 50
                         value: Math.round(overlay.slideTime / 100)
@@ -366,7 +382,26 @@ Notifications.PlaceWindow {
                         visible: overlay.kind[3] === true
                         checkable: true
                         icon.name: checked ? "arrow-up" : "arrow-down"
-                        text: i18nd(overlay.domain, "Effect settings")
+                        text: overlay.moves ? i18nd(overlay.domain, "Direction and speed") : i18nd(overlay.domain, "Effect settings")
+                    }
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: more.checked && overlay.moves
+                    PlasmaComponents.Label { text: i18nd(overlay.domain, "Direction") }
+                    PlasmaComponents.ComboBox {
+                        implicitWidth: Kirigami.Units.gridUnit * 10
+                        model: overlay.directions.map(d => d[1])
+                        currentIndex: overlay.directions.findIndex(d => d[0] === overlay.slide)
+                        onActivated: i => { overlay.slide = overlay.directions[i][0]; overlay.preview() }
+                    }
+                    Item { implicitWidth: Kirigami.Units.largeSpacing }
+                    PlasmaComponents.Label { text: i18nd(overlay.domain, "Speed") }
+                    PlasmaComponents.ComboBox {
+                        implicitWidth: Kirigami.Units.gridUnit * 14
+                        model: overlay.motions
+                        currentIndex: overlay.curve
+                        onActivated: i => { overlay.curve = i; overlay.preview() }
                     }
                 }
                 Flickable {

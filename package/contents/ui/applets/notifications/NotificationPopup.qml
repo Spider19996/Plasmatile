@@ -89,14 +89,14 @@ NotificationsApplet.NotificationWindow {
     ParallelAnimation {
         id: leaveAnimation
         property var done
-        NumberAnimation { id: leaveX; target: notificationPopup; property: "slideX"; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.InCubic }
-        NumberAnimation { id: leaveY; target: notificationPopup; property: "slideY"; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.InCubic }
+        NumberAnimation { id: leaveX; target: notificationPopup; property: "slideX"; duration: NotifGlobals.Globals.slideTime; easing.type: NotifGlobals.Globals.slideCurve[1] }
+        NumberAnimation { id: leaveY; target: notificationPopup; property: "slideY"; duration: NotifGlobals.Globals.slideTime; easing.type: NotifGlobals.Globals.slideCurve[1] }
         onFinished: done()
     }
     ParallelAnimation {
         id: slideAnimation
-        NumberAnimation { target: notificationPopup; property: "slideX"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.OutCubic }
-        NumberAnimation { target: notificationPopup; property: "slideY"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: Easing.OutCubic }
+        NumberAnimation { target: notificationPopup; property: "slideX"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: NotifGlobals.Globals.slideCurve[0] }
+        NumberAnimation { target: notificationPopup; property: "slideY"; to: 0; duration: NotifGlobals.Globals.slideTime; easing.type: NotifGlobals.Globals.slideCurve[0] }
     }
 
     height: mainItem.implicitHeight + topPadding + bottomPadding
