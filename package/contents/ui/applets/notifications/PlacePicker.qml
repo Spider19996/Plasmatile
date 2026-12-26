@@ -27,7 +27,10 @@ Notifications.PlaceWindow {
     readonly property bool usesEffect: typeof slide === "string"
     // choices of the animation: [value, text, usual duration, brings settings]
     property var effects: []
-    readonly property var kinds: [[0, i18nd(domain, "As set in KDE")], [1, i18nd(domain, "Slide"), 0, true], [4, i18nd(domain, "Fade only")]].concat(effects)
+    readonly property var kinds: [[0, i18nd(domain, "As set in KDE")], [1, i18nd(domain, "Slide"), 0, true], [4, i18nd(domain, "Fade only")]].concat(effects, missing)
+    // the chosen effect until the list is there, or if it is not installed any more
+    readonly property var missing: usesEffect && !effects.some(e => e[0] === slide)
+        ? [[slide, known[slide] || slide.replace(/^kwin\d_effect_/, "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()), 0, false]] : []
     readonly property int kindIndex: Math.max(0, kinds.findIndex(k => k[0] === (moves ? 1 : slide)))
     readonly property var kind: kinds[kindIndex]
     readonly property bool moves: globals.isMove(slide)
@@ -357,6 +360,8 @@ Notifications.PlaceWindow {
                         implicitWidth: Kirigami.Units.gridUnit * 11
                         model: overlay.kinds.map(k => k[1])
                         currentIndex: overlay.kindIndex
+                        // a new list puts the box back to its first entry
+                        onModelChanged: currentIndex = Qt.binding(() => overlay.kindIndex)
                         onActivated: i => {
                             const kind = overlay.kinds[i]
                             if (i === overlay.kindIndex)

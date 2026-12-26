@@ -31,7 +31,7 @@ kwin() { busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "$1" s "$
 sources() {
     for dir in "$own"/kde_*; do [ -f "$dir/effect.frag" ] && echo "$dir"; done
     printf '%s\n' "$data" "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' '\n' | while read -r base; do
-        for dir in "$base"/kwin/effects/* "$base"/kwin-wayland/effects/* "$base"/kwin-x11/effects/*; do
+        for dir in "$base"/kwin/effects/* "$base"/kwin-wayland/effects/*; do
             js=$dir/contents/code/main.js
             case ${dir##*/} in plasmatile_* | *[!A-Za-z0-9_.-]*) continue ;; esac
             [ -f "$js" ] && grep -q 'static \(shouldAnimateWindow\|isScaleWindow\)(window) {' "$js" && grep -q '^ *setupForcedRoles(window) {' "$js" \

@@ -3,8 +3,6 @@
 // not listed as a window and not counted as a fullscreen window (used by PlacePicker.qml)
 #pragma once
 
-#include <KWindowSystem>
-#include <KX11Extras>
 #include <PlasmaQuick/PlasmaShellWaylandIntegration>
 #include <QPlatformSurfaceEvent>
 #include <QQuickWindow>
@@ -21,9 +19,6 @@ public:
         auto shell = PlasmaShellWaylandIntegration::get(this);
         shell->setRole(QtWayland::org_kde_plasma_surface::role_notification);
         shell->setTakesFocus(true);
-        if (KWindowSystem::isPlatformX11()) {
-            KX11Extras::setType(winId(), NET::Notification);
-        }
     }
 
 protected:

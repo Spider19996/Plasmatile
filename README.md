@@ -48,6 +48,7 @@ The user interface follows the system language: English by default, German inclu
 ## Requirements
 
 - KDE Plasma 6.7 (it uses private Plasma QML modules, so other versions may break)
+- A Wayland session; X11 is not supported
 - To build the C++ modules: CMake, a C++ compiler, extra-cmake-modules and the development packages for Qt 6 (Quick, DBus, Wayland client), KF6 (CoreAddons, I18n, Solid, Service, KIO, JobWidgets, Notifications, WindowSystem, Config, GlobalAccel), Plasma, KSysGuard, libnotificationmanager and Wayland
 
 ## Install
