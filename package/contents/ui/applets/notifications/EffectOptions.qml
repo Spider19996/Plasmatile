@@ -21,7 +21,7 @@ ColumnLayout {
     property var changed: ({})  // effect → key → value
     property var before: ({})
     // texts of Plasmatile's own effects and of KWin's "Scale"; all others come translated
-    readonly property var known: ({ "Direction": i18nd(domain, "Direction"), "Edge": i18nd(domain, "Edge"), "Angle": i18nd(domain, "Angle"), "Block size": i18nd(domain, "Block size"),
+    readonly property var known: ({ "Direction": i18nd(domain, "Direction"), "Edge when appearing": i18nd(domain, "Edge when appearing"), "Edge when disappearing": i18nd(domain, "Edge when disappearing"), "Distance": i18nd(domain, "Distance"), "Angle": i18nd(domain, "Angle"), "Block size": i18nd(domain, "Block size"),
         "Nearest edge": i18nd(domain, "Nearest edge"), "Up": i18nd(domain, "Up"), "Down": i18nd(domain, "Down"), "Top": i18nd(domain, "Top"), "Bottom": i18nd(domain, "Bottom"),
         "Left": i18nd(domain, "Left"), "Right": i18nd(domain, "Right"),
         "Window open scale:": i18nd(domain, "Size when appearing"), "Window close scale:": i18nd(domain, "Size when disappearing") })

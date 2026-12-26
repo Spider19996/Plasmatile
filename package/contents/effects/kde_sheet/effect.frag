@@ -1,6 +1,18 @@
-// like "Sheet" of KWin: small and tilted at first, it swings to its place from above
+// Modified for Plasmatile (2026): from the effect "Sheet" (sheet.cpp) of KWin 6.7.4, turned into a shader for notification popups.
+/*
+    KWin - the KDE window manager
+    This file is part of the KDE project.
+
+    SPDX-FileCopyrightText: 2007 Philip Falkner <philip.falkner@gmail.com>
+    SPDX-FileCopyrightText: 2009 Martin Gräßlin <mgraesslin@kde.org>
+    SPDX-FileCopyrightText: 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+//perspective
+//room above
 vec4 look(vec2 p) {
-    float t = easeOut(uShown);
-    vec2 q = (p - vec2(0.5, -0.6 * (1.0 - t))) * SIZE / max(t, 0.01);
-    return picture(tilted(q, radians(60.0) * (1.0 - t), 1.5 * uWidth) / SIZE + vec2(0.5, 0.0)) * t;
+    float t = max(uShown, 0.001);
+    vec2 q = seen(p * SIZE - CORNER, 0.5 * SIZE - CORNER, -radians(60.0) * (1.0 - t), 0.0, t, uAbove * (1.0 - t));
+    return picture((q + CORNER) / SIZE) * t;
 }

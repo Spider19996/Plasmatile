@@ -917,8 +917,14 @@ msgstr "Richtung"
 msgid "Speed"
 msgstr "Tempo"
 
-msgid "Edge"
-msgstr "Kante"
+msgid "Edge when appearing"
+msgstr "Kante beim Kommen"
+
+msgid "Edge when disappearing"
+msgstr "Kante beim Gehen"
+
+msgid "Distance"
+msgstr "Abstand"
 
 msgid "Angle"
 msgstr "Winkel"

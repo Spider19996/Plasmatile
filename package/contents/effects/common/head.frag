@@ -6,6 +6,10 @@ uniform float uWidth;
 uniform float uHeight;
 uniform float uMidX;    // centre of the popup in the picture, which has the shadow around it
 uniform float uMidY;
+uniform float uFrameWidth;    // the popup without its shadow
+uniform float uFrameHeight;
+uniform float uAbove;   // from the upper edge of the screen to the popup, in pixels
+uniform float uLeaving;
 uniform float uSpanX;   // how much larger the window is drawn
 uniform float uSpanY;
 in vec2 texcoord0;
@@ -18,22 +22,17 @@ vec4 picture(vec2 p) {
         return vec4(0.0);
     return texture(sampler, vec2(p.x, 1.0 - p.y));
 }
-float easeOut(float t) { return 1.0 - pow(1.0 - t, 3.0); }
-
-// p tilted away by "angle" around its upper edge, in pixels from there; > 0: the lower end goes back
-vec2 tilted(vec2 p, float angle, float distance) {
-    float depth = distance * cos(angle) - p.y * sin(angle);
-    if (depth <= 0.0)
-        return vec2(-1.0e6);
-    float v = p.y * distance / depth;
-    return vec2(p.x * (distance + v * sin(angle)) / distance, v);
-}
+// upper left corner of the popup in the picture, in pixels
+#define CORNER (vec2(uMidX, uMidY) * SIZE - 0.5 * vec2(uFrameWidth, uFrameHeight))
 
 vec4 look(vec2 p);
 void main() {
     vec2 mid = vec2(uMidX, uMidY);
     vec2 p = mid + (vec2(texcoord0.x, 1.0 - texcoord0.y) - mid) * vec2(uSpanX, uSpanY);
     fragColor = look(p);
+    // never true, but keeps the compiler from dropping what a shader does not use: KWin wants to set all of it
+    if (fragColor.a > 1000.0)
+        fragColor.r = uFrameWidth + uFrameHeight + uAbove + uLeaving;
     fragColor = sourceEncodingToNitsInDestinationColorspace(fragColor);
     fragColor = nitsToDestinationEncoding(fragColor);
 }

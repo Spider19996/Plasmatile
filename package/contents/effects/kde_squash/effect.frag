@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // like "Squash" of KWin: shrinks on its way to the edge of the screen
 //side
 vec4 look(vec2 p) {

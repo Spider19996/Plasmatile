@@ -21,7 +21,7 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 mine=$data/kwin/effects
 own=$(cd "$(dirname "$0")/../effects" && pwd)
 rc=${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc
-recipe=2   # raise when the changes made to the copies change
+recipe=3   # raise when the changes made to the copies change
 
 get() { kreadconfig6 --file kwinrc --group Plugins --key "$@"; }
 set_() { kwriteconfig6 --file kwinrc --group Plugins --key "$@"; }
@@ -67,10 +67,12 @@ assemble() {
     mkdir -p "$copy/contents/code" "$copy/contents/shaders" "$copy/contents/config" || return 1
     sed "s/@ID@/$1/" "$own/common/metadata.in" > "$copy/metadata.json"
     defaults=$(awk -F '|' '{ printf "%s%s: %s", (NR > 1 ? ", " : ""), $3, $10 }' "$src/settings")
-    sed "s|/\*SETTINGS\*/|$defaults|" "$own/common/main.js" > "$copy/contents/code/main.js"
+    room=$(sed -n 's|^//room ||p' "$src/effect.frag")
+    sed -e "s|/\*SETTINGS\*/|$defaults|" -e "s|/\*ROOM\*/|$room|" "$own/common/main.js" > "$copy/contents/code/main.js"
     {
         cat "$own/common/head.frag"
         sed -e "\\|^//side|{r $own/common/side.frag
+            d}" -e "\\|^//perspective|{r $own/common/perspective.frag
             d}" "$src/effect.frag"
     } > "$copy/contents/shaders/body"
     { echo '#version 140'; cat "$copy/contents/shaders/body"; } > "$copy/contents/shaders/effect_core.frag"
@@ -143,7 +145,7 @@ list)
         name=$(sed -n 's/.*"Name": *"\([^"]*\)".*/\1/p' "$dir/metadata.json" 2> /dev/null | head -n 1)
         settings=0
         usual=1000
-        case $id in kde_*) usual=500 ;; scale) usual=300 ;; esac
+        case $id in kde_fallapart) usual=1000 ;; kde_* | scale) usual=300 ;; esac
         [ -s "$dir/settings" ] && settings=1
         grep -q '"kcfg_' "$dir/contents/ui/config.ui" 2> /dev/null && settings=1
         printf '%s\t%s\t%s\t%s\n' "$id" "${name:-$id}" \

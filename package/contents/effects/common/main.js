@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Runs one of the shaders next to it on notification popups. KWin's own versions of these animations are compiled in and
-// skip notifications. tools/notification-effect.sh puts the parts together.
+// skip notifications. Built like the effect "Scale" of KWin by Vlad Zahorodnii. tools/notification-effect.sh puts the parts together.
 "use strict";
 
 const SETTINGS = {/*SETTINGS*/};   // key: default
+const ROOM = "/*ROOM*/";
 
 class PopupEffect {
     constructor() {
@@ -32,7 +33,7 @@ class PopupEffect {
         const area = window.screen ? window.screen.geometry : effects.virtualScreenGeometry;
         const v = { uWidth: e.width, uHeight: e.height,
             uMidX: (g.x + g.width / 2 - e.x) / e.width, uMidY: (g.y + g.height / 2 - e.y) / e.height,
-            uSpanX: 3, uSpanY: 3 };
+            uFrameWidth: g.width, uFrameHeight: g.height, uAbove: g.y - area.y, uSpanX: 1.6, uSpanY: 1.6 };
         for (const key in this.settings)
             v["u" + key] = this.settings[key];
         if ("Side" in this.settings) {
@@ -41,11 +42,18 @@ class PopupEffect {
             const upright = side === 1 || side === 3, size = upright ? e.height : e.width;
             const room = side === 1 ? e.y - area.y : side === 3 ? area.y + area.height - e.y - e.height
                 : side === 4 ? e.x - area.x : area.x + area.width - e.x - e.width;
-            // the way to the edge of the screen in sizes of the popup; from the middle of the screen only a part of it
+            // the way to the edge of the screen in sizes of the popup
             v.uSide = side;
-            v.uReach = Math.max(0.3, Math.min(upright ? 4 : 1.5, room / size));
+            v.uReach = Math.max(0.3, room / size);
             v.uSpanX = upright ? 1.2 : 1.2 + 2 * v.uReach;
             v.uSpanY = upright ? 1.2 + 2 * v.uReach : 1.2;
+        }
+        // how far around the popup the shader may draw
+        if (ROOM === "above") {   // comes down from the upper edge of the screen
+            v.uSpanY = 1.6 + v.uAbove / 2 / e.height;
+        } else if (ROOM === "screen") {
+            v.uSpanX = 2 * area.width / e.width;
+            v.uSpanY = 2 * area.height / e.height;
         }
         return v;
     }
@@ -59,6 +67,7 @@ class PopupEffect {
         const before = window.popupAnimation;
         const shown = before ? Math.min(1, (Date.now() - window.popupSince) / this.duration) : 1;
         const v = this.values(window);
+        v.uLeaving = opening ? 0 : 1;
         // the window is drawn larger and the shader makes up for it: room for what leaves the popup
         const animations = [{ type: Effect.Scale, from: { value1: v.uSpanX, value2: v.uSpanY }, to: { value1: v.uSpanX, value2: v.uSpanY } }];
         for (const name in v)
