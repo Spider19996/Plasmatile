@@ -952,3 +952,57 @@ msgstr "Größe beim Erscheinen"
 
 msgid "Size when disappearing"
 msgstr "Größe beim Verschwinden"
+
+msgid "Backup"
+msgstr "Sicherung"
+
+msgid "The settings of the notification animations could not be read."
+msgstr "Die Einstellungen der Benachrichtigungs-Animationen konnten nicht gelesen werden."
+
+msgid "The settings were restored, but not those of the notification animations."
+msgstr "Die Einstellungen wurden wiederhergestellt, die der Benachrichtigungs-Animationen aber nicht."
+
+msgid "The backup could not be saved: %1"
+msgstr "Die Sicherung konnte nicht gespeichert werden: %1"
+
+msgid "Backup saved: %1"
+msgstr "Sicherung gespeichert: %1"
+
+msgid "The file could not be read: %1"
+msgstr "Die Datei konnte nicht gelesen werden: %1"
+
+msgid "This file is not a Plasmatile backup or it is damaged. Nothing was changed."
+msgstr "Diese Datei ist keine Plasmatile-Sicherung oder sie ist beschädigt. Es wurde nichts geändert."
+
+msgid "Backup restored."
+msgstr "Sicherung wiederhergestellt."
+
+msgid "The previous settings are back."
+msgstr "Die vorherigen Einstellungen sind wieder da."
+
+msgid "Plasmatile backup (%1)"
+msgstr "Plasmatile-Sicherung (%1)"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "A backup contains all settings of Plasmatile: arrangement, icons, own tiles with their commands, clock, and the position and animation of the notifications."
+msgstr "Eine Sicherung enthält alle Einstellungen von Plasmatile: Anordnung, Symbole, eigene Kacheln mit ihren Befehlen, Uhr sowie Position und Animation der Benachrichtigungen."
+
+msgid "Save backup…"
+msgstr "Sicherung speichern …"
+
+msgid "Restore backup…"
+msgstr "Sicherung wiederherstellen …"
+
+msgid "Restoring also changes the other Plasmatile panels if they share their settings. Pictures chosen as icons are not in the backup, only where they are."
+msgstr "Das Wiederherstellen ändert auch die anderen Plasmatile-Leisten, wenn sie ihre Einstellungen teilen. Als Symbol gewählte Bilder sind nicht in der Sicherung, nur ihr Speicherort."
+
+msgid "Restore this backup?"
+msgstr "Diese Sicherung wiederherstellen?"
+
+msgid "From %1, Plasmatile %2. The current settings are replaced."
+msgstr "Vom %1, Plasmatile %2. Die jetzigen Einstellungen werden ersetzt."
+
+msgid "Its own tiles run these commands. Only restore them if you trust the file:"
+msgstr "Die eigenen Kacheln darin führen diese Befehle aus. Nur wiederherstellen, wenn du der Datei vertraust:"

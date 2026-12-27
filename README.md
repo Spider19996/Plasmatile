@@ -36,6 +36,7 @@ The user interface follows the system language: English by default, German inclu
 - The numbers of Otter, Vesktop, Steam, headset and phone can each be switched off in the settings of the icon. Vesktop and Steam can optionally show a 0 when there is nothing (off by default)
 - KDE Connect: phone battery (also on the icon), ring, send files, commands (needs KDE Connect)
 - Self-check (on by default): records when Plasma freezes, when Plasmatile rebuilds or runs commands unusually often or a command is slow, and Plasma's processor load. Results, recent Plasmatile errors and the off switch are only in *right-click → Configure Plasmatile → Self-check* (German: *Diagnose*). The log there can be selected, copied and cleared. Stored locally in `~/.local/state/plasmatile/`
+- Backup: *right-click → Configure Plasmatile → Backup* (German: *Sicherung*) saves all settings in a file and restores them, including own tiles and the settings of the notification animations. Before anything is replaced it shows the date of the backup and the commands its own tiles run; a restore can be undone while the page is open. Pictures used as icons are not included, only their location
 - Tray icons of your applications, including their context menus
 - Tray programs seen once stay in the arrangement (visible in the options while they are not running, removable with *Forget*)
 - Network, Bluetooth and quota popups are only as high as their list needs

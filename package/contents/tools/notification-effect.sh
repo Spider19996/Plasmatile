@@ -15,6 +15,9 @@
 #                    key | kind of field | minimum | maximum | step | decimals | transparency | default | value
 #   set <id> <key>=<value>...
 #                    change them
+#   save             the settings of all copies, one per line: id | key=value
+#   restore [<id>|<key>=<value>...]
+#                    set them to exactly this
 #   clean [<id>...]  delete the copies of all other effects
 set -u
 data=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -134,6 +137,13 @@ write() {
     done
 }
 
+# settings of all copies, also of those that are not in use
+saved() {
+    [ -f "$rc" ] || return 0
+    awk '/^\[/ { id = ""; if (/^\[Effect-plasmatile_[A-Za-z0-9_.-]+\]$/) id = substr($0, 20, length($0) - 20); next }
+        id != "" && /^[A-Za-z0-9_]+=/ { print id "|" $0 }' "$rc"
+}
+
 if command -v flock > /dev/null; then
     exec 9> "${XDG_RUNTIME_DIR:-/tmp}/plasmatile-effect.lock" && flock 9
 fi
@@ -223,6 +233,22 @@ set)
     case $2 in *[!A-Za-z0-9_.-]* | '') exit 1 ;; esac
     write "$@"
     kwin reconfigureEffect "plasmatile_$2"
+    ;;
+save)
+    saved
+    ;;
+restore)
+    shift
+    saved | while IFS='|' read -r id pair; do
+        kwriteconfig6 --file kwinrc --group "Effect-plasmatile_$id" --key "${pair%%=*}" --delete x
+    done
+    for entry; do
+        id=${entry%%|*}
+        case $id in *[!A-Za-z0-9_.-]* | '') continue ;; esac
+        write - "$id" "${entry#*|}"
+    done
+    active=$(get plasmatileEffect)
+    [ -z "$active" ] || kwin reconfigureEffect "plasmatile_$active"
     ;;
 clean)
     shift
