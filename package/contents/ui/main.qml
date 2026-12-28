@@ -49,8 +49,12 @@ ContainmentItem {
     Component.onDestruction: if (cleared) cleared.backgroundHints = hintsBefore
 
     Loader {
-        active: main.cleared !== null && main.panelItem !== null && Plasmoid.configuration.panelClearLines
-        sourceComponent: TaskStrips { panel: main.panelItem.containment; location: main.cleared.location; flip: Plasmoid.configuration.panelClearFlip }
+        readonly property bool lines: main.cleared !== null && Plasmoid.configuration.panelClearLines
+        active: main.panelItem !== null && (lines || Plasmoid.configuration.panelClearFlip)
+        sourceComponent: TaskStrips {
+            panel: main.panelItem.containment; location: main.panelItem.containment.plasmoid.location
+            lines: parent.lines; flip: Plasmoid.configuration.panelClearFlip
+        }
     }
 
     Shell {

@@ -4,3 +4,4 @@ build/
 .idea/
 package/contents/ui/applets/*/native/
 package/contents/locale/
+clearpanel/contents/locale/

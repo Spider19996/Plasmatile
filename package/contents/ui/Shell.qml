@@ -63,7 +63,7 @@ Item {
             const edge = popup.location === PlasmaCore.Types.TopEdge ? "top" : popup.location === PlasmaCore.Types.LeftEdge ? "left"
                 : popup.location === PlasmaCore.Types.RightEdge ? "right" : "bottom"
             return (edge + "-" + root.Screen.name).replace(/[^A-Za-z0-9_-]/g, "").replace(/-$/, "")
-        }); introduce(); Monitor.join(root)
+        }, () => root.Screen.name, () => root.Window.window); introduce(); Monitor.join(root)
     }
     // Modules added later only appear as an icon, not as tile and section as well
     function introduce() {

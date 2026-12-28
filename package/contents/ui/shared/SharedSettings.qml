@@ -31,8 +31,9 @@ QtObject {
         copying = was
     }
     // New panel: if settings are already shared it adopts the common state
-    function join(config, name) {
-        names = names.concat([{ config: config, name: name }])
+    // screen() and window() tell the Clear Panel widget (clearpanel/) where this panel is
+    function join(config, name, screen, window) {
+        names = names.concat([{ config: config, name: name, screen: screen, window: window }])
         const other = members.find(m => m.shareSettings)
         members = members.concat([config])
         if (other) { config.shareSettings = true; copy(other, config) }
@@ -53,7 +54,7 @@ QtObject {
     }
 
     // ---- Before sharing replaces the settings of other panels: ask, and save every panel
-    property var names: []   // { config, name() } of each panel, for the file names
+    property var names: []   // { config, name(), screen(), window() } of each panel; name() is for the file names
     // true if switching on would change the settings of another panel
     function differs(config) {
         return members.some(m => m !== config && keys.some(k => String(m[k]) !== String(config[k])))

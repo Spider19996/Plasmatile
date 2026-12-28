@@ -1052,5 +1052,5 @@ msgstr "Ersetzen"
 msgid "Task manager: only the line, no background"
 msgstr "Fensterleiste: nur der Strich, kein Hintergrund"
 
-msgid "Line on the other side"
-msgstr "Strich auf der anderen Seite"
+msgid "Task manager: line on the other side"
+msgstr "Fensterleiste: Strich auf der anderen Seite"

@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Id": "io.github.spider.plasmatile.clearpanel",
+    "Name": "Plasmatile Clear Panel",
+    "Name[de]": "Plasmatile Transparente Leiste",
+    "Description": "Shows nothing, only makes its panel fully transparent in the style of Plasmatile",
+    "Description[de]": "Zeigt nichts an, macht nur seine Leiste komplett transparent im Stil von Plasmatile",
+    "Category": "Windows and Tasks",
+    "Icon": "plasmatile",
+    "License": "GPL-3.0-or-later",
+    "Version": "1.0.0",
+    "Website": "https://github.com/Spider19996/Plasmatile",
+    "Authors": [
+      {
+        "Name": "Spider1996"
+      }
+    ]
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

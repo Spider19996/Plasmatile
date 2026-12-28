@@ -2,6 +2,8 @@
 // On a transparent panel: of the frame the task manager draws behind each window only the
 // line at the edge stays. The frame is the theme's own (widgets/tasks), so colour and states
 // are the theme's; it is clipped to the line and drawn stronger. Under the pointer the whole frame shows as usual.
+// Flipped, that whole frame is mirrored too, so its line is on the same side as the strip.
+// Flipping also works on its own, with the whole frame and on any panel (lines: false).
 import QtQuick
 import org.kde.plasma.core as PlasmaCore
 
@@ -11,6 +13,7 @@ Item {
     required property int location
     readonly property int line: 3  // width of the line including its soft edge
     readonly property int strength: 4
+    property bool lines: true      // only the line stays
     property bool flip: false      // line on the side towards the screen edge instead
     property var made: []
 
@@ -29,10 +32,18 @@ Item {
             y: frame.y + (strips.flip && !vertical ? frame.height - height - cutY : cutY)
             width: vertical ? strips.line : frame.width
             height: vertical ? frame.height : strips.line
-            visible: !hovered && frame.visible
+            visible: strips.lines && !hovered && frame.visible
+            property Scale mirror: Scale {
+                origin.x: cut.frame ? cut.frame.width / 2 : 0
+                origin.y: cut.frame ? cut.frame.height / 2 : 0
+                xScale: strips.flip && cut.vertical ? -1 : 1
+                yScale: strips.flip && !cut.vertical ? -1 : 1
+            }
+            Component.onCompleted: frame.transform = [mirror]
+            Component.onDestruction: if (frame) frame.transform = []
             // the theme draws the line very faint: laid on top of itself it gets stronger, same colour
             Repeater {
-                model: strips.strength
+                model: strips.lines ? strips.strength : 0
                 ShaderEffectSource {
                     anchors.fill: parent
                     sourceItem: cut.frame

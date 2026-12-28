@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <group name="General">
+    <!-- same names as in Plasmatile; used while there is no Plasmatile on the monitor or followPlasmatile is off -->
+    <entry name="followPlasmatile" type="Bool"><default>true</default></entry>
+    <entry name="panelClear" type="Bool"><default>true</default></entry>
+    <entry name="panelClearFree" type="Bool"><default>false</default></entry>
+    <entry name="panelClearLines" type="Bool"><default>true</default></entry>
+    <entry name="panelClearFlip" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

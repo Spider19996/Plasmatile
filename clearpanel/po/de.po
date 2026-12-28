@@ -1,0 +1,36 @@
+# German translation of Plasmatile Clear Panel.
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: Plasmatile\n"
+"PO-Revision-Date: 2026-12-19 00:00+0100\n"
+"Last-Translator: Spider1996\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Fully transparent panel"
+msgstr "Leiste komplett transparent"
+
+msgid "Not while it lies over a window"
+msgstr "Nicht, solange sie über einem Fenster liegt"
+
+msgid "A panel that is always visible stays transparent. A panel that hides or dodges windows gets its background back while it lies over a window."
+msgstr "Eine dauerhaft sichtbare Leiste bleibt transparent. Eine Leiste, die sich versteckt oder Fenstern ausweicht, bekommt ihren Hintergrund zurück, solange sie über einem Fenster liegt."
+
+msgid "Task manager: only the line, no background"
+msgstr "Fensterleiste: nur der Strich, kein Hintergrund"
+
+msgid "Task manager: line on the other side"
+msgstr "Fensterleiste: Strich auf der anderen Seite"
+
+msgid "If there is a Plasmatile on the same monitor, its settings for the transparent panel apply instead of these."
+msgstr "Ist auf demselben Monitor ein Plasmatile, gelten dessen Einstellungen für die transparente Leiste statt dieser."
+
+msgid "Take the settings from Plasmatile on the same monitor"
+msgstr "Einstellungen vom Plasmatile auf demselben Monitor übernehmen"

@@ -22,3 +22,8 @@ for po in po/*.po; do
   msgfmt --check -o "$dir/plasma_applet_io.github.spider.plasmatile.mo" "$po"
   echo "translated: $(basename "$po" .po)"
 done
+for po in clearpanel/po/*.po; do
+  dir=clearpanel/contents/locale/$(basename "$po" .po)/LC_MESSAGES
+  mkdir -p "$dir"
+  msgfmt --check -o "$dir/plasma_applet_io.github.spider.plasmatile.clearpanel.mo" "$po"
+done

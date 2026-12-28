@@ -47,7 +47,9 @@ The user interface follows the system language: English by default, German inclu
 - Optional monochrome icons, several icon rows, horizontal and vertical panels
 - One shared configuration for all panels, optionally mirrored on top panels
 - Before *Same settings for all panels* replaces differing settings of other panels, it asks and saves a backup of every panel in `Documents/plasmatile-backups` (restore it on the *Backup* page; switch sharing off first to restore a single panel)
-- Optional fully transparent panel without background, blur and shadow, for every panel that contains Plasmatile (unlocked popup → *General* at the top); auto-hiding and dodging panels can keep their background while they lie over a window; optionally the task manager on it keeps only the line at each window, without the background (the whole frame still shows under the pointer), on the desktop side as usual or on the side of the screen edge
+- Optional fully transparent panel without background, blur and shadow, for every panel that contains Plasmatile (unlocked popup → *General* at the top); auto-hiding and dodging panels can keep their background while they lie over a window; optionally the task manager on it keeps only the line at each window, without the background (the whole frame still shows under the pointer), on the desktop side as usual
+- The line at each window of the task manager can sit on the side of the screen edge instead, on transparent and on normal panels
+- *Plasmatile Clear Panel*, a second, invisible widget for panels without Plasmatile: it shows nothing (only an icon in edit mode) and just makes its panel transparent in the same way. If there is a Plasmatile on the same monitor, its settings for the transparent panel apply, live (including *off*); otherwise, or with that switched off in its settings, the widget's own ones
 
 ## Requirements
 
@@ -75,6 +77,12 @@ cp icons/plasmatile.svg ~/.local/share/icons/hicolor/scalable/apps/
 kpackagetool6 -t Plasma/Applet -i package
 ```
 
+Optional, the invisible widget that makes other panels transparent:
+
+```bash
+kpackagetool6 -t Plasma/Applet -i clearpanel
+```
+
 Then add **Plasmatile** to a panel and remove the original system tray. To update, run the same commands with `-u` instead of `-i` and restart the shell:
 
 ```bash
@@ -90,6 +98,7 @@ tools/nested-test.sh  # isolated virtual Plasma session with a screenshot
 | Folder | Content |
 |---|---|
 | `package/` | the plasmoid |
+| `clearpanel/` | the invisible widget for transparent panels without Plasmatile |
 | `native/` | C++ modules |
 | `po/` | translations |
 | `tools/` | build and test scripts |

@@ -1,0 +1,1 @@
+../../../package/contents/ui/TaskStrips.qml
