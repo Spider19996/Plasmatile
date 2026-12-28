@@ -46,6 +46,8 @@ The user interface follows the system language: English by default, German inclu
 - Claude desktop app: 5-hour and weekly plan usage on its tray icon, yellow from 70 %, red from 90 %, each value on its own (can be switched off). Values are current every minute if the Claude CLI is installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login`); without it they come from the app, which renews them every 15 minutes
 - Optional monochrome icons, several icon rows, horizontal and vertical panels
 - One shared configuration for all panels, optionally mirrored on top panels
+- Before *Same settings for all panels* replaces differing settings of other panels, it asks and saves a backup of every panel in `Documents/plasmatile-backups` (restore it on the *Backup* page; switch sharing off first to restore a single panel)
+- Optional fully transparent panel without background, blur and shadow, for every panel that contains Plasmatile (unlocked popup → *General* at the top); auto-hiding and dodging panels can keep their background while they lie over a window
 
 ## Requirements
 

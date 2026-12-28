@@ -148,26 +148,98 @@ PlasmaCore.Dialog {
             width: ovScroll.availableWidth
             spacing: Kirigami.Units.largeSpacing
 
-            // Header (unlocked only): general setting for all panels and "Done"
+            // Header (unlocked only): general settings behind one button, and "Done"
             RowLayout {
                 visible: root.unlocked
                 Layout.fillWidth: true
                 ColumnLayout {
-                PlasmaComponents.Switch {
-                    text: i18n("Same settings for all panels")
-                    checked: Plasmoid.configuration.shareSettings
-                    QQC2.ToolTip.text: i18n("All Plasmatile panels share arrangement and options. When switched on, the state of this panel applies.")
-                    QQC2.ToolTip.visible: hovered
-                    onToggled: SharedSettings.setShared(Plasmoid.configuration, checked)
-                }
-                PlasmaComponents.Switch {
-                    text: i18n("Reverse order on top panels")
-                    checked: Plasmoid.configuration.mirrorTop
-                    onToggled: Plasmoid.configuration.mirrorTop = checked
-                }
+                    id: panelOptions
+                    property bool opened: false
+                    property bool asking: false   // waits for the OK to replace the other panels' settings
+                    property string note: ""
+                    property bool busy: false
+                    onVisibleChanged: if (!visible) { asking = false; note = "" }
+                    function share() {
+                        busy = true
+                        SharedSettings.backup(Plasmoid.metaData.version, (ok, text) => {
+                            busy = false
+                            asking = false
+                            if (ok) SharedSettings.setShared(Plasmoid.configuration, true)
+                            note = ok ? i18n("Backups of all panels saved in %1", text)
+                                      : i18n("The backup failed, nothing was changed: %1", text)
+                        })
+                    }
+                    PlasmaComponents.ToolButton {
+                        text: i18n("General")
+                        icon.name: panelOptions.opened ? "arrow-down" : "arrow-right"
+                        onClicked: panelOptions.opened = !panelOptions.opened
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        text: i18n("Same settings for all panels")
+                        checked: Plasmoid.configuration.shareSettings
+                        QQC2.ToolTip.text: i18n("All Plasmatile panels share arrangement and options. When switched on, the state of this panel applies.")
+                        QQC2.ToolTip.visible: hovered
+                        onToggled: {
+                            panelOptions.note = ""
+                            if (checked && SharedSettings.differs(Plasmoid.configuration)) {
+                                panelOptions.asking = true
+                                checked = Qt.binding(() => Plasmoid.configuration.shareSettings)
+                            } else {
+                                panelOptions.asking = false
+                                SharedSettings.setShared(Plasmoid.configuration, checked)
+                            }
+                        }
+                    }
+                    PlasmaComponents.Label {
+                        visible: panelOptions.opened && panelOptions.asking
+                        Layout.fillWidth: true; Layout.maximumWidth: Kirigami.Units.gridUnit * 18; wrapMode: Text.Wrap
+                        text: i18n("The settings of the other panels are replaced with those of this one. A backup of every panel is saved first.")
+                    }
+                    RowLayout {
+                        visible: panelOptions.opened && panelOptions.asking
+                        PlasmaComponents.Button {
+                            icon.name: "dialog-ok-apply"; text: i18n("Replace")
+                            enabled: !panelOptions.busy
+                            onClicked: panelOptions.share()
+                        }
+                        PlasmaComponents.Button {
+                            icon.name: "dialog-cancel"; text: i18n("Cancel")
+                            enabled: !panelOptions.busy
+                            onClicked: panelOptions.asking = false
+                        }
+                    }
+                    PlasmaComponents.Label {
+                        visible: panelOptions.opened && panelOptions.note !== ""
+                        Layout.fillWidth: true; Layout.maximumWidth: Kirigami.Units.gridUnit * 18; wrapMode: Text.WrapAnywhere
+                        text: panelOptions.note
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        text: i18n("Reverse order on top panels")
+                        checked: Plasmoid.configuration.mirrorTop
+                        onToggled: Plasmoid.configuration.mirrorTop = checked
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        text: i18n("Fully transparent panel")
+                        checked: Plasmoid.configuration.panelClear
+                        onToggled: Plasmoid.configuration.panelClear = checked
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        enabled: Plasmoid.configuration.panelClear
+                        Layout.leftMargin: Kirigami.Units.gridUnit
+                        text: i18n("Not while it lies over a window")
+                        checked: Plasmoid.configuration.panelClearFree
+                        onToggled: Plasmoid.configuration.panelClearFree = checked
+                        QQC2.ToolTip.text: i18n("A panel that is always visible stays transparent. A panel that hides or dodges windows gets its background back while it lies over a window.")
+                        QQC2.ToolTip.visible: hovered
+                    }
                 }
                 Item { Layout.fillWidth: true }
                 PlasmaComponents.ToolButton {
+                    Layout.alignment: Qt.AlignTop
                     visible: root.unlocked
                     icon.name: "object-locked"
                     text: i18n("Done")
@@ -308,7 +380,6 @@ PlasmaCore.Dialog {
             }
 
             }
-
         }
         DropPreview { root: popup.root.dnd.root; dnd: popup.root.dnd }
         }

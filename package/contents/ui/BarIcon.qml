@@ -37,6 +37,8 @@ import "shared"
                     readonly property bool tall: comboHost && !root.vertical
                     readonly property real comboSize: slot.below ? iconArea.height / 2 : tall ? Math.min(grid.cell, root.thickness / 2) : grid.cell / 2
                     visible: shown
+                    // vertical panel: a full-width item (line, clock) widens the column, the others stay in its middle
+                    Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignLeft | Qt.AlignVCenter
                     // In the last, incomplete column one cell lower: the toggleArrow sits at the top right
                     readonly property bool belowArrow: !root.vertical && !toggleArrow.placed && toggleArrow.joins && root.tailIds.indexOf(modelData) >= 0 && root.tailIds.indexOf(modelData) >= root.tailIds.length - root.tailIds.length % grid.rowCount
                     readonly property real lift: belowArrow ? grid.cell + grid.rowSpacing : 0

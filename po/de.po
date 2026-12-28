@@ -1024,3 +1024,27 @@ msgstr "Vom %1, Plasmatile %2. Die jetzigen Einstellungen werden ersetzt."
 
 msgid "Its own tiles run these commands. Only restore them if you trust the file:"
 msgstr "Die eigenen Kacheln darin führen diese Befehle aus. Nur wiederherstellen, wenn du der Datei vertraust:"
+
+msgid "Fully transparent panel"
+msgstr "Leiste komplett transparent"
+
+msgid "Not while it lies over a window"
+msgstr "Nicht, solange sie über einem Fenster liegt"
+
+msgid "A panel that is always visible stays transparent. A panel that hides or dodges windows gets its background back while it lies over a window."
+msgstr "Eine dauerhaft sichtbare Leiste bleibt transparent. Eine Leiste, die sich versteckt oder Fenstern ausweicht, bekommt ihren Hintergrund zurück, solange sie über einem Fenster liegt."
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "The settings of the other panels are replaced with those of this one. A backup of every panel is saved first."
+msgstr "Die Einstellungen der anderen Leisten werden durch die dieser Leiste ersetzt. Vorher wird jede Leiste gesichert."
+
+msgid "Backups of all panels saved in %1"
+msgstr "Sicherungen aller Leisten gespeichert in %1"
+
+msgid "The backup failed, nothing was changed: %1"
+msgstr "Die Sicherung ist fehlgeschlagen, nichts wurde geändert: %1"
+
+msgid "Replace"
+msgstr "Ersetzen"
