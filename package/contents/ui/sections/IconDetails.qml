@@ -13,7 +13,8 @@ Rectangle {
     property var entry          // { id, title } or undefined
     property bool inBar
     readonly property string entryId: entry ? entry.id : ""
-    readonly property bool isFace: entryId === "org.kde.plasma.digitalclock" && inBar   // drawn by itself: options for icon colours have no effect
+    readonly property bool isFace: entryId === "org.kde.plasma.digitalclock" && inBar || isStrip   // drawn by itself: options for icon colours have no effect
+    readonly property bool isStrip: inBar && root.isStrip(entryId)
     onEntryIdChanged: if (entryId === "steam") root.checkSteamPlugin()
     implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
     radius: Kirigami.Units.largeSpacing
@@ -29,7 +30,7 @@ Rectangle {
             elide: Text.ElideRight
         }
         RowLayout {
-            visible: !panel.entry || panel.entry.id !== "org.kde.plasma.digitalclock"   // the clock shows a dial, not an icon
+            visible: panel.entryId !== "org.kde.plasma.digitalclock" && !panel.isStrip   // the clock shows a dial, not an icon
             PlasmaComponents.Button {
                 icon.name: "document-open"
                 text: i18n("Choose own icon …")
@@ -85,6 +86,23 @@ Rectangle {
             text: i18n("In the panel only when needed")
             checked: !!panel.entry && Plasmoid.configuration.autoItems.indexOf(panel.entry.id) >= 0
             onToggled: panel.root.toggleAuto(panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
+            visible: panel.inBar && panel.root.canStrip(panel.entryId)
+            text: i18n("Thin line instead of the icon")
+            checked: Plasmoid.configuration.stripList.indexOf(panel.entryId) >= 0
+            onToggled: panel.root.toggleOff("stripList", panel.entryId)
+        }
+        RowLayout {
+            visible: panel.isStrip
+            PlasmaComponents.Label { text: i18n("Style of the line") }
+            PlasmaComponents.ComboBox {
+                readonly property var ids: ["pill", "plain", "frame", "edge"]
+                Layout.fillWidth: true
+                model: [i18n("Glowing bar"), i18n("Plain line"), i18n("Line with frame"), i18n("Bar at the panel edge")]
+                currentIndex: Math.max(0, ids.indexOf(Plasmoid.configuration.stripStyle))
+                onActivated: i => Plasmoid.configuration.stripStyle = ids[i]
+            }
         }
         PlasmaComponents.CheckBox {
             visible: Plasmoid.configuration.monoIcons && !panel.isFace

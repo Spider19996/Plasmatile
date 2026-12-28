@@ -559,6 +559,24 @@ msgstr "Mikrofon und Kamera als ein Symbol"
 msgid "New icons"
 msgstr "Neue Symbole"
 
+msgid "Thin line instead of the icon"
+msgstr "Schmaler Strich statt Symbol"
+
+msgid "Style of the line"
+msgstr "Stil des Strichs"
+
+msgid "Plain line"
+msgstr "Schlichte Linie"
+
+msgid "Line with frame"
+msgstr "Linie mit Rahmen"
+
+msgid "Glowing bar"
+msgstr "Leuchtender Stift"
+
+msgid "Bar at the panel edge"
+msgstr "Balken an der Leistenkante"
+
 msgid "Claude orange"
 msgstr "Claude-Orange"
 

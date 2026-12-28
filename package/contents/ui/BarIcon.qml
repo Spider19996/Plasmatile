@@ -42,8 +42,10 @@ import "shared"
                     readonly property real lift: belowArrow ? grid.cell + grid.rowSpacing : 0
                     readonly property var faceItem: faceLoader.item
                     readonly property bool wide: !!faceItem && faceItem.wide    // takes all rows
+                    readonly property bool strip: !!applet && root.isStrip(modelData)   // thin line instead of the icon, takes all rows
+                    readonly property real stripSize: 14    // easier to hit than the line itself
                     // numbers below the icons: all icons (except the clock and other faces) are smaller and leave room for them
-                    readonly property bool below: Plasmoid.configuration.percentBelow && !faceItem && !comboHost   // the combined icon has no number: it uses the full height
+                    readonly property bool below: Plasmoid.configuration.percentBelow && !faceItem && !comboHost && !strip   // the combined icon has no number: it uses the full height
                     // numbers outside the icon: below, above, or in turns (percentSide)
                     readonly property bool above: {
                         const side = Plasmoid.configuration.percentSide
@@ -54,10 +56,10 @@ import "shared"
                     }
                     Item { id: iconArea; anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: slot.below ? Math.round(grid.cell * (slot.above ? 0.36 : 0.02)) : 0 }
                         height: slot.below ? Math.round(grid.cell * 0.64) : parent.height }
-                    Layout.rowSpan: !root.vertical && (wide || tall) ? grid.rowCount : 1
-                    Layout.columnSpan: root.vertical && wide ? grid.rowCount : 1
-                    Layout.preferredHeight: tall ? root.thickness : !faceItem ? grid.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : grid.cell
-                    Layout.preferredWidth: !shown ? 0 : comboHost ? Math.round(comboSize * (parts.length >= 3 ? 2 : 1)) : !faceItem ? grid.cell : root.vertical ? (wide ? root.thickness : grid.cell) : faceItem.implicitWidth
+                    Layout.rowSpan: !root.vertical && (wide || tall || strip) ? grid.rowCount : 1
+                    Layout.columnSpan: root.vertical && (wide || strip) ? grid.rowCount : 1
+                    Layout.preferredHeight: strip ? (root.vertical ? stripSize : root.thickness) : tall ? root.thickness : !faceItem ? grid.cell : root.vertical ? faceItem.implicitHeight : wide ? root.thickness : grid.cell
+                    Layout.preferredWidth: !shown ? 0 : strip ? (root.vertical ? root.thickness : stripSize) : comboHost ? Math.round(comboSize * (parts.length >= 3 ? 2 : 1)) : !faceItem ? grid.cell : root.vertical ? (wide ? root.thickness : grid.cell) : faceItem.implicitWidth
                     // Claude: 5-hour and weekly usage on the faded icon, one below the other
                     readonly property int usage: root.isClaude(modelData) ? root.claudeUsage.percent : -1
                     readonly property int week: usage < 0 ? -1 : root.claudeUsage.week
@@ -104,13 +106,13 @@ import "shared"
                     // Hover like the clock; the clock and the power buttons light up their own parts
                     HoverGlow {
                         readonly property Item part: slot.comboHost && hover.hovered ? partRep.itemAt(slot.partIndex(hover.point.position.x, hover.point.position.y)) : null
-                        on: hover.hovered && !slot.isClock && !slot.wide
+                        on: hover.hovered && !slot.isClock && !slot.wide && !slot.strip
                         x: (part ? part.x : 0) - 2; y: (part ? part.y : 0) - 2
                         width: (part ? part.width : slot.width) + 4; height: (part ? part.height : slot.height) + 4
                     }
                     Rectangle { // active (e.g. Peek at Desktop)
                         anchors.fill: parent
-                        visible: !!slot.applet && slot.applet.highlight === true
+                        visible: !!slot.applet && slot.applet.highlight === true && !slot.strip
                         radius: 3
                         color: Qt.alpha(Kirigami.Theme.highlightColor, 0.35)
                     }
@@ -129,12 +131,21 @@ import "shared"
                         Component.onCompleted: if (slot.applet && slot.applet.face) setSource(Qt.resolvedUrl(slot.applet.face),
                             Object.assign(slot.applet.pluginName === "org.kde.plasma.lock_logout" ? { openMenu: () => root.open(slot.applet) } : slot.applet.pluginName === "org.kde.plasma.digitalclock" ? { open: Qt.binding(() => root.popupOpen), timer: Qt.binding(() => root.clockTimer), pointer: Qt.binding(() => hover.hovered ? hover.point.position : null) } : {}, { cell: Qt.binding(() => grid.cell), across: Qt.binding(() => root.thickness), vertical: Qt.binding(() => root.vertical) }))
                     }
+                    BarStrip {
+                        anchors.fill: parent
+                        visible: slot.strip
+                        look: Plasmoid.configuration.stripStyle
+                        hovered: hover.hovered
+                        pressed: click.pressed
+                        active: !!slot.applet && slot.applet.highlight === true
+                        vertical: root.vertical
+                    }
                     // a) Tray module (taken from the original): icon live from the module
                     TrayIcon {
                         anchors.fill: iconArea
                         opacity: slot.below || (slot.charge < 0 && slot.badge === "") ? 1 : 0.5
                         keepColor: !slot.below && (slot.charge >= 0 || slot.badge !== "")
-                        visible: !!slot.applet && !slot.faceItem && !slot.comboHost
+                        visible: !!slot.applet && !slot.faceItem && !slot.comboHost && !slot.strip
                         shell: root
                         iconId: slot.modelData
                         original: slot.applet ? slot.applet.icon : ""
@@ -181,8 +192,8 @@ import "shared"
 ")
                                                           : slot.applet && slot.applet.tip ? slot.applet.tip : ""
                         // not while the popup is open: the tooltip would cover it
-                        active: !root.popupOpen && (slot.isClock || moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0)
-                        mainText: slot.comboHost ? root.comboTitle(slot.parts) : slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
+                        active: !root.popupOpen && (slot.isClock || slot.strip || moduleTip !== "" || root.isClaude(slot.modelData) && root.claudeUsage.lines.length > 0)
+                        mainText: slot.comboHost ? root.comboTitle(slot.parts) : slot.strip && slot.applet.highlight ? i18n("Restore") : slot.applet ? slot.applet.title : slot.sni ? slot.sni.title || "Claude" : ""
                         subText: slot.isClock && slot.faceItem ? slot.faceItem.tip : slot.applet ? moduleTip : root.claudeUsage.lines.join("\n")
                         // the clock's tooltip gets out of the way quickly
                         timeout: slot.isClock ? 1500 : -1
@@ -212,7 +223,9 @@ import "shared"
                     z: dh.active ? 100 : 0
                     opacity: dh.active ? 0.7 : 1
                     MouseArea {
+                        id: click
                         anchors.fill: parent
+                        anchors.margins: slot.strip ? -1 : 0    // reaches the edge of the widget, so the screen corner works too
                         enabled: !root.editMode
                         // Only handle right click for app icons; otherwise it belongs to the widget menu (unlock arrangement)
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (slot.sni && !slot.applet || slot.comboHost ? Qt.RightButton : Qt.NoButton)

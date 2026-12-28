@@ -218,7 +218,10 @@ Item {
     readonly property var shownIds: barIds.filter(id => { if (comboMembers.indexOf(id) >= 0 && id !== comboHost()) return false; const a = appletById(id); return (id === toggleId && !openBtnOff) || (id !== toggleId && a && !isHidden(a)) || !!sniMap[id] })
     readonly property int shownCount: shownIds.length
     function isWide(id) { return (id === "org.kde.plasma.digitalclock" && (!Plasmoid.configuration.clockAnalog || Plasmoid.configuration.clockLarge || !!clockTimer))
-        || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) }
+        || (id === "org.kde.plasma.lock_logout" && Plasmoid.configuration.sessionButtons.length > 0) || isStrip(id) }
+    // Icons that can be a thin line in the panel, like "Show desktop" in Windows
+    function canStrip(id) { return id === "org.kde.plasma.minimizeall" || id === "org.kde.plasma.showdesktop" }
+    function isStrip(id) { return canStrip(id) && Plasmoid.configuration.stripList.indexOf(id) >= 0 }
     readonly property var tailIds: shownIds.slice(shownIds.reduce((last, id, i) => isWide(id) ? i : last, -1) + 1)
     function rebuildEntries() {
         // not while dragging: new lists recreate the icons, also the one being dragged

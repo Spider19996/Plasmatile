@@ -31,6 +31,10 @@
     <entry name="monoOff" type="StringList"><default>plasmatile.week</default></entry>
     <!-- icons coloured in Claude orange -->
     <entry name="orangeList" type="StringList"><default></default></entry>
+    <!-- icons shown as a thin line in the panel (minimize windows, peek at desktop) -->
+    <entry name="stripList" type="StringList"><default></default></entry>
+    <!-- look of that line: pill, plain, frame or edge (ui/BarStrip.qml) -->
+    <entry name="stripStyle" type="String"><default>pill</default></entry>
     <entry name="invertList" type="StringList"><default></default></entry>
     <entry name="clockAnalog" type="Bool"><default>false</default></entry>
     <!-- analog clock: large dial across the whole panel height instead of an icon -->
