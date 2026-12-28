@@ -47,7 +47,7 @@ The user interface follows the system language: English by default, German inclu
 - Optional monochrome icons, several icon rows, horizontal and vertical panels
 - One shared configuration for all panels, optionally mirrored on top panels
 - Before *Same settings for all panels* replaces differing settings of other panels, it asks and saves a backup of every panel in `Documents/plasmatile-backups` (restore it on the *Backup* page; switch sharing off first to restore a single panel)
-- Optional fully transparent panel without background, blur and shadow, for every panel that contains Plasmatile (unlocked popup → *General* at the top); auto-hiding and dodging panels can keep their background while they lie over a window
+- Optional fully transparent panel without background, blur and shadow, for every panel that contains Plasmatile (unlocked popup → *General* at the top); auto-hiding and dodging panels can keep their background while they lie over a window; optionally the task manager on it keeps only the line at each window, without the background (the whole frame still shows under the pointer), on the desktop side as usual or on the side of the screen edge
 
 ## Requirements
 

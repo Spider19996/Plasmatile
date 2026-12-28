@@ -48,6 +48,11 @@ ContainmentItem {
     Component.onCompleted: Qt.callLater(attach)
     Component.onDestruction: if (cleared) cleared.backgroundHints = hintsBefore
 
+    Loader {
+        active: main.cleared !== null && main.panelItem !== null && Plasmoid.configuration.panelClearLines
+        sourceComponent: TaskStrips { panel: main.panelItem.containment; location: main.cleared.location; flip: Plasmoid.configuration.panelClearFlip }
+    }
+
     Shell {
         id: shell
         anchors.fill: parent

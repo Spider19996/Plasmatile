@@ -1048,3 +1048,9 @@ msgstr "Die Sicherung ist fehlgeschlagen, nichts wurde geändert: %1"
 
 msgid "Replace"
 msgstr "Ersetzen"
+
+msgid "Task manager: only the line, no background"
+msgstr "Fensterleiste: nur der Strich, kein Hintergrund"
+
+msgid "Line on the other side"
+msgstr "Strich auf der anderen Seite"

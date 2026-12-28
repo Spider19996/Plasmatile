@@ -230,6 +230,22 @@ PlasmaCore.Dialog {
                         visible: panelOptions.opened
                         enabled: Plasmoid.configuration.panelClear
                         Layout.leftMargin: Kirigami.Units.gridUnit
+                        text: i18n("Task manager: only the line, no background")
+                        checked: Plasmoid.configuration.panelClearLines
+                        onToggled: Plasmoid.configuration.panelClearLines = checked
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        enabled: Plasmoid.configuration.panelClear && Plasmoid.configuration.panelClearLines
+                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                        text: i18n("Line on the other side")
+                        checked: Plasmoid.configuration.panelClearFlip
+                        onToggled: Plasmoid.configuration.panelClearFlip = checked
+                    }
+                    PlasmaComponents.Switch {
+                        visible: panelOptions.opened
+                        enabled: Plasmoid.configuration.panelClear
+                        Layout.leftMargin: Kirigami.Units.gridUnit
                         text: i18n("Not while it lies over a window")
                         checked: Plasmoid.configuration.panelClearFree
                         onToggled: Plasmoid.configuration.panelClearFree = checked
