@@ -183,6 +183,12 @@ Rectangle {
             }
         }
         PlasmaComponents.CheckBox {
+            visible: Plasmoid.configuration.trayLaunch && !!panel.entry && !panel.entry.applet && !panel.entry.toggle && !panel.isFace
+            text: i18n("Left click opens the program anew")
+            checked: !!panel.entry && Plasmoid.configuration.trayLaunchOff.indexOf(panel.entry.id) < 0
+            onToggled: panel.root.toggleOff("trayLaunchOff", panel.entry.id)
+        }
+        PlasmaComponents.CheckBox {
             visible: !panel.isFace
             text: i18n("Invert colors")
             checked: !!panel.entry && Plasmoid.configuration.invertList.indexOf(panel.entry.id) >= 0

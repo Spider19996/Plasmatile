@@ -86,5 +86,12 @@ Rectangle {
             checked: Plasmoid.configuration.iconLabels
             onToggled: Plasmoid.configuration.iconLabels = checked
         }
+
+        PlasmaComponents.Label { text: i18n("Programs") }
+        PlasmaComponents.CheckBox {
+            text: i18n("Left click opens the program anew")
+            checked: Plasmoid.configuration.trayLaunch
+            onToggled: Plasmoid.configuration.trayLaunch = checked
+        }
     }
 }

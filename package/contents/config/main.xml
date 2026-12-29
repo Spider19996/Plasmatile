@@ -27,6 +27,10 @@
     <entry name="iconRows" type="Int"><default>0</default></entry>
     <entry name="shareSettings" type="Bool"><default>true</default></entry>
     <entry name="showClaudeUsage" type="Bool"><default>true</default></entry>
+    <!-- left click on a program's tray icon starts it anew instead of activating the icon -->
+    <entry name="trayLaunch" type="Bool"><default>false</default></entry>
+    <!-- icons left out of trayLaunch -->
+    <entry name="trayLaunchOff" type="StringList"><default></default></entry>
     <entry name="monoIcons" type="Bool"><default>true</default></entry>
     <entry name="monoOff" type="StringList"><default>plasmatile.week</default></entry>
     <!-- icons coloured in Claude orange -->

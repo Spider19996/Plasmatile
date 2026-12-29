@@ -1054,3 +1054,9 @@ msgstr "Fensterleiste: nur der Strich, kein Hintergrund"
 
 msgid "Task manager: line on the other side"
 msgstr "Fensterleiste: Strich auf der anderen Seite"
+
+msgid "Programs"
+msgstr "Programme"
+
+msgid "Left click opens the program anew"
+msgstr "Linksklick öffnet das Programm neu"

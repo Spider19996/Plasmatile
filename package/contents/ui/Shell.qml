@@ -707,7 +707,8 @@ Item {
     // program through its desktop entry, and show the menu if there is none
     function sniActivate(entry, visualItem) {
         const p = visualItem.mapToGlobal(0, 0)
-        backend.sniActivate(entry.source, entry.id, p.x, p.y, () => showSniMenu(entry.source, visualItem))
+        backend.sniActivate(entry.source, entry.id, p.x, p.y, () => showSniMenu(entry.source, visualItem),
+            Plasmoid.configuration.trayLaunch && Plasmoid.configuration.trayLaunchOff.indexOf(entry.id) < 0)
     }
     function appletById(id) {
         for (const a of appletList) if (a.pluginName === id) return a
