@@ -29,8 +29,83 @@ msgstr "Fensterleiste: nur der Strich, kein Hintergrund"
 msgid "Task manager: line on the other side"
 msgstr "Fensterleiste: Strich auf der anderen Seite"
 
-msgid "If there is a Plasmatile on the same monitor, its settings for the transparent panel apply instead of these."
-msgstr "Ist auf demselben Monitor ein Plasmatile, gelten dessen Einstellungen für die transparente Leiste statt dieser."
+msgid "If there is a Plasmatile on the same monitor, its settings for the panel apply instead of these."
+msgstr "Ist auf demselben Monitor ein Plasmatile, gelten dessen Einstellungen für die Leiste statt dieser."
 
 msgid "Take the settings from Plasmatile on the same monitor"
 msgstr "Einstellungen vom Plasmatile auf demselben Monitor übernehmen"
+
+msgid "Outline around the panel"
+msgstr "Umrandung um die Leiste"
+
+msgid "Outline color"
+msgstr "Farbe der Umrandung"
+
+msgid "Accent color"
+msgstr "Akzentfarbe"
+
+msgid "Text color"
+msgstr "Textfarbe"
+
+msgid "Link color"
+msgstr "Linkfarbe"
+
+msgid "Green (theme)"
+msgstr "Grün (Theme)"
+
+msgid "Orange (theme)"
+msgstr "Orange (Theme)"
+
+msgid "Red (theme)"
+msgstr "Rot (Theme)"
+
+msgid "Own color…"
+msgstr "Eigene Farbe…"
+
+msgid "Panels"
+msgstr "Leisten"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Outline"
+msgstr "Umrandung"
+
+msgid "Thickness"
+msgstr "Dicke"
+
+msgid "%1 px"
+msgstr "%1 px"
+
+msgid "Hue"
+msgstr "Farbton"
+
+msgid "Saturation"
+msgstr "Sättigung"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Opacity"
+msgstr "Deckkraft"
+
+msgid "Color code"
+msgstr "Farbcode"
+
+msgid "Pick from screen"
+msgstr "Vom Bildschirm wählen"
+
+msgid "Inactive programs"
+msgstr "Inaktive Programme"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Own color"
+msgstr "Eigene Farbe"

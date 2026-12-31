@@ -142,7 +142,7 @@ Item {
     // icons), "tiles" (own tiles) or "session" (power tile). One at a time.
     property string side: ""
     function toggleSide(what) { side = side === what ? "" : what }
-    property bool choosingIcon: false   // Selection dialog open: do not close the popup
+    property bool choosingIcon: false   // Icon dialog or screen color picker open: do not close the popup
     function customIcon(id) { return Plasmoid.configuration.customIcons.some(x => x.startsWith(id + "=")) }
     function setCustomIcon(id, value) {
         const l = Plasmoid.configuration.customIcons.filter(x => !x.startsWith(id + "="))

@@ -18,6 +18,21 @@ import "applets/clock"
 import "shared"
 PlasmaCore.Dialog {
     id: popup
+    // a block of the general settings: tinted area with a small heading
+    component Card: Rectangle {
+        property alias title: heading.text
+        default property alias content: column.data
+        Layout.fillWidth: true
+        implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
+        radius: Kirigami.Units.largeSpacing
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.065)
+        ColumnLayout {
+            id: column
+            anchors.fill: parent; anchors.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+            PlasmaComponents.Label { id: heading; font.bold: true; opacity: 0.7 }
+        }
+    }
     required property Item root
     // for the drag logic
     readonly property alias overviewCol: overviewCol
@@ -152,30 +167,43 @@ PlasmaCore.Dialog {
             RowLayout {
                 visible: root.unlocked
                 Layout.fillWidth: true
-                ColumnLayout {
-                    id: panelOptions
-                    property bool opened: false
-                    property bool asking: false   // waits for the OK to replace the other panels' settings
-                    property string note: ""
-                    property bool busy: false
-                    onVisibleChanged: if (!visible) { asking = false; note = "" }
-                    function share() {
-                        busy = true
-                        SharedSettings.backup(Plasmoid.metaData.version, (ok, text) => {
-                            busy = false
-                            asking = false
-                            if (ok) SharedSettings.setShared(Plasmoid.configuration, true)
-                            note = ok ? i18n("Backups of all panels saved in %1", text)
-                                      : i18n("The backup failed, nothing was changed: %1", text)
-                        })
-                    }
-                    PlasmaComponents.ToolButton {
-                        text: i18n("General")
-                        icon.name: panelOptions.opened ? "arrow-down" : "arrow-right"
-                        onClicked: panelOptions.opened = !panelOptions.opened
-                    }
+                PlasmaComponents.ToolButton {
+                    text: i18n("General")
+                    icon.name: panelOptions.opened ? "arrow-down" : "arrow-right"
+                    onClicked: panelOptions.opened = !panelOptions.opened
+                }
+                Item { Layout.fillWidth: true }
+                PlasmaComponents.ToolButton {
+                    icon.name: "object-locked"
+                    text: i18n("Done")
+                    highlighted: true
+                    onClicked: root.unlocked = false
+                }
+            }
+            ColumnLayout {
+                id: panelOptions
+                visible: root.unlocked && opened
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                property bool opened: false
+                property bool asking: false   // waits for the OK to replace the other panels' settings
+                property string note: ""
+                property bool busy: false
+                onVisibleChanged: if (!visible) { asking = false; note = "" }
+                function share() {
+                    busy = true
+                    SharedSettings.backup(Plasmoid.metaData.version, (ok, text) => {
+                        busy = false
+                        asking = false
+                        if (ok) SharedSettings.setShared(Plasmoid.configuration, true)
+                        note = ok ? i18n("Backups of all panels saved in %1", text)
+                                  : i18n("The backup failed, nothing was changed: %1", text)
+                    })
+                }
+
+                Card {
+                    title: i18n("Panels")
                     PlasmaComponents.Switch {
-                        visible: panelOptions.opened
                         text: i18n("Same settings for all panels")
                         checked: Plasmoid.configuration.shareSettings
                         QQC2.ToolTip.text: i18n("All Plasmatile panels share arrangement and options. When switched on, the state of this panel applies.")
@@ -192,12 +220,12 @@ PlasmaCore.Dialog {
                         }
                     }
                     PlasmaComponents.Label {
-                        visible: panelOptions.opened && panelOptions.asking
-                        Layout.fillWidth: true; Layout.maximumWidth: Kirigami.Units.gridUnit * 18; wrapMode: Text.Wrap
+                        visible: panelOptions.asking
+                        Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: i18n("The settings of the other panels are replaced with those of this one. A backup of every panel is saved first.")
                     }
                     RowLayout {
-                        visible: panelOptions.opened && panelOptions.asking
+                        visible: panelOptions.asking
                         PlasmaComponents.Button {
                             icon.name: "dialog-ok-apply"; text: i18n("Replace")
                             enabled: !panelOptions.busy
@@ -210,55 +238,63 @@ PlasmaCore.Dialog {
                         }
                     }
                     PlasmaComponents.Label {
-                        visible: panelOptions.opened && panelOptions.note !== ""
-                        Layout.fillWidth: true; Layout.maximumWidth: Kirigami.Units.gridUnit * 18; wrapMode: Text.WrapAnywhere
+                        visible: panelOptions.note !== ""
+                        Layout.fillWidth: true; wrapMode: Text.WrapAnywhere
                         text: panelOptions.note
                     }
-                    PlasmaComponents.Switch {
-                        visible: panelOptions.opened
-                        text: i18n("Reverse order on top panels")
-                        checked: Plasmoid.configuration.mirrorTop
-                        onToggled: Plasmoid.configuration.mirrorTop = checked
-                    }
-                    PlasmaComponents.Switch {
-                        visible: panelOptions.opened
-                        text: i18n("Task manager: line on the other side")
-                        checked: Plasmoid.configuration.panelClearFlip
-                        onToggled: Plasmoid.configuration.panelClearFlip = checked
-                    }
-                    PlasmaComponents.Switch {
-                        visible: panelOptions.opened
-                        text: i18n("Fully transparent panel")
-                        checked: Plasmoid.configuration.panelClear
-                        onToggled: Plasmoid.configuration.panelClear = checked
-                    }
-                    PlasmaComponents.Switch {
-                        visible: panelOptions.opened
-                        enabled: Plasmoid.configuration.panelClear
-                        Layout.leftMargin: Kirigami.Units.gridUnit
-                        text: i18n("Task manager: only the line, no background")
-                        checked: Plasmoid.configuration.panelClearLines
-                        onToggled: Plasmoid.configuration.panelClearLines = checked
-                    }
-                    PlasmaComponents.Switch {
-                        visible: panelOptions.opened
-                        enabled: Plasmoid.configuration.panelClear
-                        Layout.leftMargin: Kirigami.Units.gridUnit
-                        text: i18n("Not while it lies over a window")
-                        checked: Plasmoid.configuration.panelClearFree
-                        onToggled: Plasmoid.configuration.panelClearFree = checked
-                        QQC2.ToolTip.text: i18n("A panel that is always visible stays transparent. A panel that hides or dodges windows gets its background back while it lies over a window.")
-                        QQC2.ToolTip.visible: hovered
-                    }
+                        PlasmaComponents.Switch {
+                            text: i18n("Reverse order on top panels")
+                            checked: Plasmoid.configuration.mirrorTop
+                            onToggled: Plasmoid.configuration.mirrorTop = checked
+                        }
+                        PlasmaComponents.Switch {
+                            text: i18n("Task manager: line on the other side")
+                            checked: Plasmoid.configuration.panelClearFlip
+                            onToggled: Plasmoid.configuration.panelClearFlip = checked
+                        }
                 }
-                Item { Layout.fillWidth: true }
-                PlasmaComponents.ToolButton {
-                    Layout.alignment: Qt.AlignTop
-                    visible: root.unlocked
-                    icon.name: "object-locked"
-                    text: i18n("Done")
-                    highlighted: true
-                    onClicked: root.unlocked = false
+                Card {
+                    title: i18n("Background")
+                        PlasmaComponents.Switch {
+                            text: i18n("Fully transparent panel")
+                            checked: Plasmoid.configuration.panelClear
+                            onToggled: Plasmoid.configuration.panelClear = checked
+                        }
+                        PlasmaComponents.Switch {
+                            visible: Plasmoid.configuration.panelClear
+                            Layout.leftMargin: Kirigami.Units.gridUnit
+                            text: i18n("Task manager: only the line, no background")
+                            checked: Plasmoid.configuration.panelClearLines
+                            onToggled: Plasmoid.configuration.panelClearLines = checked
+                        }
+                        PlasmaComponents.Switch {
+                            visible: Plasmoid.configuration.panelClear
+                            Layout.leftMargin: Kirigami.Units.gridUnit
+                            text: i18n("Not while it lies over a window")
+                            checked: Plasmoid.configuration.panelClearFree
+                            onToggled: Plasmoid.configuration.panelClearFree = checked
+                            QQC2.ToolTip.text: i18n("A panel that is always visible stays transparent. A panel that hides or dodges windows gets its background back while it lies over a window.")
+                            QQC2.ToolTip.visible: hovered
+                        }
+                }
+                Card {
+                    title: i18n("Outline")
+                        PlasmaComponents.Switch {
+                            text: i18n("Outline around the panel")
+                            checked: Plasmoid.configuration.panelOutline
+                            onToggled: Plasmoid.configuration.panelOutline = checked
+                        }
+                    OutlineSettings {
+                        visible: Plasmoid.configuration.panelOutline
+                        Layout.fillWidth: true
+                        value: Plasmoid.configuration.panelOutlineColor
+                        lineWidth: Plasmoid.configuration.panelOutlineWidth
+                        strong: Plasmoid.configuration.panelClear && Plasmoid.configuration.panelClearLines
+                        onChosen: v => Plasmoid.configuration.panelOutlineColor = v
+                        onWidthChosen: w => Plasmoid.configuration.panelOutlineWidth = w
+                        // the popup stays open while a color is picked from the screen
+                        onPickingChanged: popup.root.choosingIcon = picking
+                    }
                 }
             }
 

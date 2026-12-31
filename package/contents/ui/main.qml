@@ -9,6 +9,10 @@ import org.kde.plasma.core as PlasmaCore
 
 ContainmentItem {
     id: main
+    // The large analog clock uses the whole thickness of the panel, up to its edge (and outline)
+    Plasmoid.constraintHints: Plasmoid.configuration.clockAnalog && Plasmoid.configuration.clockLarge
+        ? Plasmoid.CanFillArea : Plasmoid.NoHint
+
     // Horizontal panel: width follows content; vertical panel: height follows content
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     Layout.minimumWidth: vertical ? 0 : shell.implicitWidth
@@ -54,6 +58,18 @@ ContainmentItem {
         sourceComponent: TaskStrips {
             panel: main.panelItem.containment; location: main.panelItem.containment.plasmoid.location
             lines: parent.lines; flip: Plasmoid.configuration.panelClearFlip
+        }
+    }
+
+    // stays loaded while switched off: it then gives the panel its old thickness back
+    Loader {
+        active: main.panelItem !== null
+        sourceComponent: PanelOutline {
+            parent: main.panelItem; view: main.panelItem; window: main.panelWindow
+            store: Plasmoid.configuration
+            on: Plasmoid.configuration.panelOutline
+            choice: Plasmoid.configuration.panelOutlineColor; line: Plasmoid.configuration.panelOutlineWidth
+            strong: main.cleared !== null && Plasmoid.configuration.panelClearLines
         }
     }
 

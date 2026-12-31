@@ -70,4 +70,16 @@ PlasmoidItem {
             lines: parent.lines; flip: main.settings.panelClearFlip
         }
     }
+
+    // stays loaded while switched off: it then gives the panel its old thickness back
+    Loader {
+        active: main.panelItem !== null
+        sourceComponent: PanelOutline {
+            parent: main.panelItem; view: main.panelItem; window: main.panelWindow
+            store: Plasmoid.configuration
+            on: !main.managed && main.settings.panelOutline
+            choice: main.settings.panelOutlineColor; line: main.settings.panelOutlineWidth
+            strong: main.cleared !== null && main.settings.panelClearLines
+        }
+    }
 }
